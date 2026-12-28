@@ -1,0 +1,19 @@
+[Unit]
+Description=MedGzuri web
+After=network-online.target
+
+[Service]
+User=medgzuri-web
+WorkingDirectory=/opt/medgzuri
+EnvironmentFile=/etc/medgzuri/web.env
+ExecStart=/usr/bin/node lib/standalone.js
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

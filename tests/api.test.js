@@ -62,6 +62,9 @@ function mockRes() {
 
 console.log('\n\x1b[1mSearch API (api/search.js)\x1b[0m');
 
+// Explicitly exercise the previous behavior without any outbound integrations.
+process.env.MG_RUNTIME = 'legacy';
+for (const key of ['ANTHROPIC_API_KEY','N8N_WEBHOOK_BASE_URL','RAILWAY_BACKEND_URL']) delete process.env[key];
 const searchHandler = require('../api/search.js');
 
 testAsync('Returns 405 for GET requests', async () => {

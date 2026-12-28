@@ -30,9 +30,9 @@
 
 // ═══════════════ CONFIG ═══════════════
 /** @type {string|undefined} */
-const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
+const ANTHROPIC_API_KEY = require('../lib/runtime').anthropic;
 /** @type {string|undefined} */
-const N8N_WEBHOOK_BASE_URL = process.env.N8N_WEBHOOK_BASE_URL;
+const N8N_WEBHOOK_BASE_URL = require('../lib/runtime').workflows;
 /** @type {string|undefined} */
 const N8N_WEBHOOK_SECRET = process.env.N8N_WEBHOOK_SECRET;
 /** @type {string|undefined} */
@@ -40,7 +40,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL;
 /** @type {string|undefined} */
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 /** @type {string|undefined} Railway FastAPI backend URL for agent-based pipelines */
-const RAILWAY_BACKEND_URL = process.env.RAILWAY_BACKEND_URL;
+const RAILWAY_BACKEND_URL = require('../lib/runtime').railway;
 
 // ═══════════════ SHARED SECURITY ═══════════════
 const { setCorsHeaders, setSecurityHeaders, sanitizeString, searchRateLimiter, getClientIp } = require('../lib/security');
@@ -544,7 +544,7 @@ setInterval(() => {
             cache.delete(key);
         }
     }
-}, 5 * 60 * 1000);
+}, 5 * 60 * 1000).unref();
 
 // ═══════════════ SEARCH LOGGING (Supabase) ═══════════════
 /**
@@ -657,6 +657,10 @@ module.exports = async function handler(req, res) {
         }
         if (data.age && (isNaN(data.age) || data.age < 0 || data.age > 150)) {
             return res.status(400).json({ error: 'Invalid age' });
+        }
+
+        if (!require('../lib/runtime').legacy) {
+            return res.status(503).json({error:'ინდივიდუალური ძიება გამორთულია. გამოიყენეთ უფასო კატალოგი.', catalog:'/'});
         }
 
         // Cache check — compute key once, reuse for both get and set

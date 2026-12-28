@@ -5,7 +5,7 @@
  *   GET /api/analytics (dashboard)  — full analytics dashboard
  *   GET /api/analytics (searches)   — popular searches
  *
- * Requires authentication. Admin role check is TODO.
+ * Requires authentication. Requires administrator privileges.
  */
 
 const { getServiceClient } = require('../lib/supabase');
@@ -13,7 +13,7 @@ const {
     setCorsHeaders, setSecurityHeaders, authRateLimiter, getClientIp
 } = require('../lib/security');
 
-const RAILWAY_BACKEND_URL = process.env.RAILWAY_BACKEND_URL;
+const RAILWAY_BACKEND_URL = require('../lib/runtime').railway;
 
 module.exports = async function handler(req, res) {
     setSecurityHeaders(res);
@@ -34,7 +34,20 @@ module.exports = async function handler(req, res) {
         return res.status(401).json({ error: 'ავტორიზაცია აუცილებელია.' });
     }
 
-    // TODO: Add admin role check when role system is implemented
+    const db = getServiceClient();
+    const { data: profile } = await db.from('profiles').select('role').eq('id', userId).single();
+    if (profile?.role !== 'admin') return res.status(403).end();
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (!RAILWAY_BACKEND_URL) {
+        if (req.query?.view && req.query.view !== 'dashboard') return res.status(501).json({available:false});
+        // Only aggregate counts. No diagnoses, queries, addresses or contact data.
+        const now = Date.now();
+        const counts = await Promise.all([1,7,30].map(days=>db.from('search_logs')
+            .select('id',{count:'exact',head:true}).gte('created_at',new Date(now-days*86400000).toISOString())));
+        if (counts.some(result=>result.error)) return res.status(503).json({available:false});
+        return res.json({period:'rolling',searches_today:counts[0].count, searches_week:counts[1].count,
+            searches_month:counts[2].count,generated_at:new Date(now).toISOString()});
+    }
 
     const view = req.query?.view || 'dashboard';
 

@@ -1,5 +1,7 @@
 begin;
 create schema if not exists mg;
+-- Direct profile updates without the Python service.
+alter table public.profiles add column if not exists preferences jsonb default '{}'::jsonb;
 revoke all on schema mg from public, anon, authenticated;
 do $$ begin
  if not exists(select from pg_roles where rolname='mg_worker') then create role mg_worker nologin; end if;

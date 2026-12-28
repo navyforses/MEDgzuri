@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the MedGzuri catalogue once daily
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 UTC
+Persistent=false
+Unit=medgzuri-daily.service
+
+[Install]
+WantedBy=timers.target

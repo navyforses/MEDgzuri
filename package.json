@@ -7,7 +7,11 @@
     "dev": "vercel dev",
     "test": "node tests/api.test.js",
     "lint": "echo 'No linter configured yet'",
-    "test:catalog": "node --test tests/catalog.test.js"
+    "test:catalog": "node --test tests/catalog.test.js",
+    "build": "node lib/build-static.js",
+    "start": "node lib/standalone.js",
+    "catalog:daily": "node lib/daily.js",
+    "test:budget": "npm run build && node --test tests/budget.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

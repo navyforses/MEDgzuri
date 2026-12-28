@@ -1,0 +1,16 @@
+[Unit]
+Description=MedGzuri public registry refresh
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=medgzuri-worker
+WorkingDirectory=/opt/medgzuri
+EnvironmentFile=/etc/medgzuri/worker.env
+ExecStart=/usr/bin/node lib/daily.js
+TimeoutStartSec=300
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0077

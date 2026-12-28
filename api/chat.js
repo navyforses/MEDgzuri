@@ -19,8 +19,8 @@ const {
     createRateLimiter,
 } = require('../lib/security');
 
-const RAILWAY_BACKEND_URL = process.env.RAILWAY_BACKEND_URL;
-const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
+const RAILWAY_BACKEND_URL = require('../lib/runtime').railway;
+const ANTHROPIC_API_KEY = require('../lib/runtime').anthropic;
 
 const chatRateLimiter = createRateLimiter(30, 60 * 1000); // 30 req/min for chat
 
@@ -51,6 +51,9 @@ module.exports = async function handler(req, res) {
 
         const { action = 'message', session_id, message, search_context } = req.body || {};
 
+        if (!require('../lib/runtime').legacy) {
+            return res.status(503).json({error:'ჩატი გამორთულია. გამოიყენეთ უფასო კატალოგი.', catalog:'/'});
+        }
         // Try Railway backend first
         const railwayResult = await proxyToRailway(action, { session_id, message, search_context });
         if (railwayResult) {

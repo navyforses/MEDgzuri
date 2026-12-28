@@ -1294,6 +1294,7 @@ async function callSearchAPI(req, type, data) {
         console.log('[MedGzuri QA] Direct call failed, trying HTTP:', directErr.message);
     }
 
+    if (!require('../lib/runtime').legacy) throw new Error('External QA disabled');
     const protocol = req.headers?.['x-forwarded-proto'] || 'https';
     const host = req.headers?.host;
     if (!host) throw new Error('No host header available');
