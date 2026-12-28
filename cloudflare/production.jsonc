@@ -1,0 +1,23 @@
+{
+  "name": "medgzuri-catalog-api",
+  "main": "./web.mjs",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-01-15",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "services": [
+    {
+      "binding": "KA",
+      "service": "medgzuri-translate",
+      "entrypoint": "Georgian"
+    }
+  ],
+  "vars": {
+    "MG_SITE": "https://medgzuri.com"
+  },
+  "observability": {
+    "enabled": false
+  }
+}

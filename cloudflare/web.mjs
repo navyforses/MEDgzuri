@@ -1,3 +1,4 @@
+import {splitText} from './translate.mjs'
 const stages=['ახალი მოთხოვნა','დოკუმენტები მოსამზადებელია','მომხმარებლის დასადასტურებელი','გაგზავნილი','დამატებითი ინფორმაცია მოთხოვნილია','გადაწყვეტილება მიღებულია']
 const json=(data,status=200)=>Response.json(data,{status,headers:{
     'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'
@@ -22,7 +23,7 @@ async function handle(request,env){
     const url=new URL(request.url)
     const path=url.pathname
     if(/^\/grantkit(\/|$)/.test(path))return Response.redirect(url.origin+'/?kind=fund',302)
-    if(!path.startsWith('/api/'))return env.ASSETS.fetch(request)
+    if(!path.startsWith('/api/'))return env.ASSETS?env.ASSETS.fetch(request):json({},404)
     if(!['/api/auth','/api/catalog'].includes(path))return json({},404)
     if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(env.SUPABASE_URL)||!env.SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_'))return unavailable()
     if(request.method==='GET'&&path==='/api/catalog'){
@@ -30,7 +31,8 @@ async function handle(request,env){
         return Array.isArray(rows)?json(rows):unavailable()
     }
     if(request.method!=='POST')return json({},405)
-    if(request.headers.get('Origin')!==url.origin)return denied()
+    const origin=request.headers.get('Origin')
+    if(env.MG_SITE?!['https://medgzuri.com','https://www.medgzuri.com'].includes(origin):origin!==url.origin)return denied()
     if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return json({},415)
     const length=Number(request.headers.get('content-length'))
     if(!length||length>65536)return json({},413)
@@ -49,11 +51,11 @@ async function handle(request,env){
         }
         if(!email||typeof b.email!=='string'||b.email.trim().toLowerCase()!==email)return denied()
         if(b.action==='send'){
-            const callback='http://127.0.0.1:39150/login'
+            const callback=env.MG_SITE?'https://medgzuri.com/dashboard':'http://127.0.0.1:39150/login'
             const sent=await upstream(env,'/auth/v1/otp?redirect_to='+encodeURIComponent(callback),{email,create_user:false})
             return sent?json({sent:true}):unavailable()
         }
-        if(b.action!=='verify'||typeof b.code!=='string'||b.code.length>4096)return denied()
+        if(env.MG_SITE||b.action!=='verify'||typeof b.code!=='string'||b.code.length>4096)return denied()
         let payload
         if(/^\d{6,10}$/.test(b.code))payload={email,token:b.code,type:'email'}
         else{
@@ -81,6 +83,23 @@ async function handle(request,env){
     const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]
     const role=await staff(env,token)
     if(!role)return denied()
+    if(b.action==='publish'){
+        if(role!=='admin'||typeof b.id!=='string'||!Number.isInteger(b.revision))return denied()
+        const result=await upstream(env,'/rest/v1/rpc/mg_publish',{record_code:b.id,expected_revision:b.revision},token)
+        return result?.ok?json(result):json({},422)
+    }
+    if(b.action==='translate'){
+        if(role!=='admin'||!env.KA||!['title','type','criteria','disease'].includes(b.field))return denied()
+        const data=await upstream(env,'/rest/v1/rpc/mg_panel',{cmd:{action:'list'}},token)
+        const record=data?.records?.find(x=>x.id===b.id&&x.revision===b.revision)
+        if(!record||!['ctg','hw-cll'].includes(record.source_id)||!['Needs recheck','Pending review'].includes(record.verification_status))return denied()
+        const source=record.original[b.field]
+        if(typeof source!=='string'||source.length>20000)return json({},422)
+        const chunks=splitText(source)
+        if(!Number.isInteger(b.part)||!chunks[b.part])return json({},422)
+        const draft=await env.KA.draft(chunks[b.part])
+        return draft?json({draft,parts:chunks.length}):json({},422)
+    }
     if(b.action==='settings'&&(b.facebook||b.auto?.length))return denied()
     if(!['list','add','fund','archive','verify','toggle','stage','settings'].includes(b.action))return denied()
     const result=await upstream(env,'/rest/v1/rpc/mg_panel',{cmd:b},token)
