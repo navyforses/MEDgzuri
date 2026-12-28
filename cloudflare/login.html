@@ -1,0 +1,18 @@
+<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MedGzuri · თანამშრომლის შესვლა</title><link rel="stylesheet" href="/catalog.css"></head>
+<body><main><p><a class="brand" href="/">Med&გზური</a></p>
+<h1>თანამშრომლის შესვლა</h1><p>კატალოგის ნახვა შეგიძლიათ რეგისტრაციის გარეშე.</p>
+<form><label>ელფოსტა<input name="email" type="email" autocomplete="username" required></label>
+<label>პაროლი<input name="password" type="password" autocomplete="current-password" required></label>
+<button>შესვლა</button><p role="status"></p></form></main>
+<script>
+document.querySelector('form').onsubmit=async e=>{
+    e.preventDefault()
+    const form=e.currentTarget
+    try{
+        const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))})
+        if(!r.ok)throw Error()
+        sessionStorage.setItem('medGzuriSession',JSON.stringify(await r.json()))
+        location.replace('/dashboard')
+    }catch{form.querySelector('[role=status]').textContent='ვერ მოხერხდა შესვლა. გადაამოწმეთ წვდომა.'}
+}
+</script></body></html>

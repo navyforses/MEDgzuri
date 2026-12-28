@@ -10,3 +10,8 @@ secrets/
 public-site/
 
 .serena/
+
+.wrangler/
+.dev.vars*
+.env.*
+cloudflare/site/

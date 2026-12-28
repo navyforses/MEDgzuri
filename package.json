@@ -11,7 +11,10 @@
     "build": "node lib/build-static.js",
     "start": "node lib/standalone.js",
     "catalog:daily": "node lib/daily.js",
-    "test:budget": "npm run build && node --test tests/budget.test.js"
+    "test:budget": "npm run build && node --test tests/budget.test.js",
+    "build:cf": "node cloudflare/build.cjs",
+    "test:cf": "npm run build:cf && node --test tests/cloudflare.test.mjs",
+    "check:cf": "npm run build:cf && wrangler deploy --dry-run && wrangler deploy --dry-run --config cloudflare/daily.jsonc"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
@@ -23,6 +26,7 @@
     "node": ">=18.0.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.4"
+    "@electric-sql/pglite": "^0.6.4",
+    "wrangler": "^4.177.0"
   }
 }
