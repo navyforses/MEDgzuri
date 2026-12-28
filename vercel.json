@@ -1,9 +1,12 @@
 {
   "version": 2,
-  "buildCommand": "cd grantkit && npm ci && npx next build && node -e \"const f=require('fs');let h=f.readFileSync('out/grants.html','utf8');h=h.replace('<head>','<head><script src=\\\"/auth-guard.js\\\"></script>');f.writeFileSync('out/grants.html',h);\"",
-  "outputDirectory": ".",
+  "buildCommand": "node build-site.cjs",
+  "outputDirectory": "web-dist",
   "framework": null,
-  "alias": ["medgzuri.com", "www.medgzuri.com"],
+  "alias": [
+    "medgzuri.com",
+    "www.medgzuri.com"
+  ],
   "functions": {
     "api/search.js": {
       "maxDuration": 300
@@ -43,26 +46,172 @@
     }
   },
   "rewrites": [
-    { "source": "/api/gumroad-webhook", "destination": "/api/gumroad-webhook.js" },
-    { "source": "/api/search", "destination": "/api/search.js" },
-    { "source": "/api/chat", "destination": "/api/chat.js" },
-    { "source": "/api/auth", "destination": "/api/auth.js" },
-    { "source": "/api/leads", "destination": "/api/leads.js" },
-    { "source": "/api/qa", "destination": "/api/qa.js" },
-    { "source": "/api/profile", "destination": "/api/profile.js" },
-    { "source": "/api/bookmarks", "destination": "/api/bookmarks.js" },
-    { "source": "/api/alerts", "destination": "/api/alerts.js" },
-    { "source": "/api/widget", "destination": "/api/widget.js" },
-    { "source": "/api/subscription", "destination": "/api/subscription.js" },
-    { "source": "/api/analytics", "destination": "/api/analytics.js" },
-    { "source": "/intake", "destination": "/intake.html" },
-    { "source": "/qa", "destination": "/qa.html" },
-    { "source": "/product", "destination": "/product.html" },
-    { "source": "/login", "destination": "/login.html" },
-    { "source": "/admin", "destination": "/admin.html" },
-    { "source": "/crm", "destination": "/crm.html" },
-    { "source": "/grantkit", "destination": "/grantkit/out/index.html" },
-    { "source": "/grantkit/grants", "destination": "/grantkit/out/grants.html" },
-    { "source": "/grantkit/_next/:path*", "destination": "/grantkit/out/_next/:path*" }
+    {
+      "source": "/dashboard",
+      "destination": "/dashboard.html"
+    },
+    {
+      "source": "/mg-api/auth",
+      "destination": "https://medgzuri-catalog-api.jincharadzeshako.workers.dev/api/auth"
+    },
+    {
+      "source": "/mg-api/catalog",
+      "destination": "https://medgzuri-catalog-api.jincharadzeshako.workers.dev/api/catalog"
+    },
+    {
+      "source": "/api/gumroad-webhook",
+      "destination": "/api/gumroad-webhook.js"
+    },
+    {
+      "source": "/api/search",
+      "destination": "/api/search.js"
+    },
+    {
+      "source": "/api/chat",
+      "destination": "/api/chat.js"
+    },
+    {
+      "source": "/api/auth",
+      "destination": "/api/auth.js"
+    },
+    {
+      "source": "/api/leads",
+      "destination": "/api/leads.js"
+    },
+    {
+      "source": "/api/qa",
+      "destination": "/api/qa.js"
+    },
+    {
+      "source": "/api/profile",
+      "destination": "/api/profile.js"
+    },
+    {
+      "source": "/api/bookmarks",
+      "destination": "/api/bookmarks.js"
+    },
+    {
+      "source": "/api/alerts",
+      "destination": "/api/alerts.js"
+    },
+    {
+      "source": "/api/widget",
+      "destination": "/api/widget.js"
+    },
+    {
+      "source": "/api/subscription",
+      "destination": "/api/subscription.js"
+    },
+    {
+      "source": "/api/analytics",
+      "destination": "/api/analytics.js"
+    },
+    {
+      "source": "/qa",
+      "destination": "/qa.html"
+    },
+    {
+      "source": "/product",
+      "destination": "/product.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/login.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/crm",
+      "destination": "/crm.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/grantkit",
+      "destination": "/?kind=fund",
+      "permanent": false
+    },
+    {
+      "source": "/grantkit/:path*",
+      "destination": "/?kind=fund",
+      "permanent": false
+    },
+    {
+      "source": "/intake",
+      "destination": "/#help",
+      "permanent": false
+    },
+    {
+      "source": "/intake.html",
+      "destination": "/#help",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/dashboard",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/dashboard.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/mg-api/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+        }
+      ]
+    }
   ]
 }

@@ -96,15 +96,9 @@ module.exports = async function handler(req, res) {
     let action, payload, uploadFiles = [];
     const contentType = req.headers['content-type'] || '';
 
-    if (contentType.includes('multipart/form-data')) {
-        // Multipart: intake form with file uploads
-        const { fields, files } = await parseMultipart(req);
-        const parsed = JSON.parse(fields.data || '{}');
-        action = parsed.action;
-        payload = parsed;
-        delete payload.action;
-        uploadFiles = files;
-    } else {
+    // File intake stays closed until private storage and recipient checks pass.
+    if (/multipart/i.test(contentType)) return res.status(403).json({error:'File intake disabled'});
+    {
         // Standard JSON — manually parse since bodyParser is disabled
         let body = req.body;
         if (!body || typeof body !== 'object') {

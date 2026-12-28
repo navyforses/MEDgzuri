@@ -6,3 +6,5 @@ node_modules/
 secrets/
 *.json.key
 *-sa.json
+
+/web-dist/
