@@ -20,12 +20,12 @@
  *   POST { action: "audit-single", type, data } — API pipeline single query
  */
 
-const fs = require('fs');
+const fs = typeof __dirname === 'string' ? require('fs') : require('../edge-files.cjs');
 const path = require('path');
 
 // ═══════════════ CONFIG ═══════════════
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = typeof __dirname === 'string' ? path.join(__dirname, '..') : '/';
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 const GEORGIAN_REGEX = /[\u10A0-\u10FF]/g;

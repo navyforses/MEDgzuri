@@ -8,3 +8,7 @@ secrets/
 *-sa.json
 
 /web-dist/
+
+.wrangler/
+.dev.vars*
+/edge-files.json

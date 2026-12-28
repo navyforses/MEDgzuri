@@ -223,7 +223,6 @@ const MEDICAL_TERMS_KA_EN = {
     'ინსომნია': 'insomnia',
     'აუტიზმი': 'autism spectrum disorder',
     'ყურადღების დეფიციტის ჰიპერაქტიურობის აშლილობა': 'attention deficit hyperactivity disorder',
-    'დემენცია': 'dementia',
     'ფსიქოზი': 'psychosis',
     'სოციალური შფოთვა': 'social anxiety disorder',
 
@@ -290,7 +289,6 @@ const MEDICAL_TERMS_KA_EN = {
     'თანდაყოლილი გულის მანკი': 'congenital heart defect',
     'კავასაკის დაავადება': 'Kawasaki disease',
     'რეის სინდრომი': 'Reye\'s syndrome',
-    'ჰიდროცეფალია': 'hydrocephalus',
 
     // ═══════════════ INFECTIOUS DISEASES ═══════════════
     'ჰეპატიტი': 'hepatitis',
@@ -329,7 +327,6 @@ const MEDICAL_TERMS_KA_EN = {
     'აუტოიმუნური დაავადება': 'autoimmune disease',
     'იმუნოდეფიციტი': 'immunodeficiency',
     'ვასკულიტი': 'vasculitis',
-    'სარკოიდოზი': 'sarcoidosis',
     'ამილოიდოზი': 'amyloidosis',
     'მასტოციტოზი': 'mastocytosis',
     'შეგრენის სინდრომი': 'Sjögren\'s syndrome',
@@ -537,14 +534,7 @@ function cacheSet(key, data) {
  * Periodic TTL sweep — removes expired entries to prevent memory creep.
  * Runs every 5 minutes. O(n) scan but n ≤ CACHE_MAX_SIZE = 100.
  */
-setInterval(() => {
-    const now = Date.now();
-    for (const [key, entry] of cache) {
-        if (now - entry.ts > CACHE_TTL_MS) {
-            cache.delete(key);
-        }
-    }
-}, 5 * 60 * 1000);
+// The bounded cache checks expiry on access.
 
 // ═══════════════ SEARCH LOGGING (Supabase) ═══════════════
 /**

@@ -1,0 +1,25 @@
+{
+  "name": "medgzuri-site-candidate",
+  "main": "edge.mjs",
+  "compatibility_date": "2026-01-15",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "services": [
+    {
+      "binding": "CATALOG",
+      "service": "medgzuri-catalog-api"
+    }
+  ],
+  "assets": {
+    "directory": "web-dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "drop-trailing-slash"
+  }
+}
