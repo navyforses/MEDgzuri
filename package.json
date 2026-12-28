@@ -6,14 +6,19 @@
   "scripts": {
     "dev": "vercel dev",
     "test": "node tests/api.test.js",
-    "lint": "echo 'No linter configured yet'"
+    "lint": "echo 'No linter configured yet'",
+    "test:catalog": "node --test tests/catalog.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
     "busboy": "^1.6.0",
-    "googleapis": "^171.4.0"
+    "googleapis": "^171.4.0",
+    "pg": "^8.23.1"
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
   }
 }

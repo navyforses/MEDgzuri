@@ -1,0 +1,25 @@
+*{box-sizing:border-box}
+body{margin:0;color:#2c1810;background:#fffdf7;font:16px/1.7 "Noto Sans Georgian",Sylfaen,sans-serif;overflow-wrap:anywhere}
+main,nav{max-width:1160px;margin:auto;padding:0 24px}
+header{border-bottom:1px solid #dfd6c9;background:white}
+nav{display:flex;align-items:center;gap:26px;flex-wrap:wrap;padding-block:17px;font-size:14px}
+a{color:#831d22;text-underline-offset:4px}
+nav a,.button{text-decoration:none}
+.brand{font:bold 29px Georgia,Sylfaen;margin-right:auto}
+.brand span,small{color:#d4a843}
+#intro{background:radial-gradient(circle at 94% 130%,transparent 23%,#ffffff18 23.2%,transparent 23.4%,transparent 28%,#ffffff21 28.2%,transparent 28.4%),linear-gradient(115deg,#831a20,#42191b);border-radius:20px;margin:32px 0;padding:36px 5%;color:white}
+h1,h2,h3{line-height:1.4;margin:12px 0}
+h1{font-size:clamp(25px,4vw,40px)}
+h2{font-size:22px}
+p{margin:10px 0;white-space:pre-line}
+#layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
+form,article,#help,details{padding:24px;border:1px solid #e6ddd1;background:white;border-radius:16px;margin-bottom:16px}
+#help{background:#f5f0e8;margin-top:30px}
+label,summary{display:block;font-size:14px;font-weight:bold;margin:10px 0}
+summary{cursor:pointer;color:#821a20}
+input:not([type=checkbox]),textarea,select{width:100%;padding:10px;border:1px solid #baa999;border-radius:8px;font:inherit;background:#fffdf7;margin-top:4px}
+button,.button{display:inline-block;background:#8b1a1a;color:white;padding:11px 16px;border:0;border-radius:9px;cursor:pointer;font:inherit;margin:5px 5px 5px 0}
+button:hover,.button:hover{background:#5c1010}
+footer{padding:20px 0 46px;color:#6b5d52;font-size:14px}
+b{color:#236452}details{margin-top:16px}article a{display:inline-block;margin:8px 14px 8px 0}
+@media(max-width:760px){#layout{display:block}main,nav{padding-inline:14px}nav{gap:10px 16px;font-size:13px}.brand{width:100%}#intro{margin:16px 0;padding:20px}article,form,details{padding:16px}#filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}label{margin:4px 0}#filters h2{grid-column:1/-1}}

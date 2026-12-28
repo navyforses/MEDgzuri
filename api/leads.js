@@ -97,6 +97,7 @@ module.exports = async function handler(req, res) {
     const contentType = req.headers['content-type'] || '';
 
     if (contentType.includes('multipart/form-data')) {
+        if (process.env.PRIVATE_DRIVE_REVIEWED !== 'true' || !(await require('../lib/catalog-api').staff(req,getServiceClient()))) return res.status(403).json({error:'დოკუმენტების ატვირთვა შეჩერებულია.'});
         // Multipart: intake form with file uploads
         const { fields, files } = await parseMultipart(req);
         const parsed = JSON.parse(fields.data || '{}');
@@ -136,13 +137,7 @@ module.exports = async function handler(req, res) {
         // ── Upload documents to Google Drive ──
         let documentLinks = [];
         let driveWarning = null;
-        console.warn('[MedGzuri] Drive diagnostics:', JSON.stringify({
-            filesReceived: uploadFiles.length,
-            fileSizes: uploadFiles.map(f => `${f.name}(${f.buffer?.length || 0}b)`),
-            hasServiceAccount: !!(process.env.GOOGLE_SERVICE_ACCOUNT_JSON || process.env.GOOGLE_SERVICE_ACCOUNT_KEY),
-            hasFolderId: !!process.env.GOOGLE_DRIVE_FOLDER_ID,
-            contentType: (req.headers['content-type'] || '').substring(0, 50)
-        }));
+
         if (uploadFiles.length > 0) {
             if (!process.env.GOOGLE_SERVICE_ACCOUNT_JSON && !process.env.GOOGLE_SERVICE_ACCOUNT_KEY) {
                 driveWarning = 'GOOGLE_SERVICE_ACCOUNT_JSON not configured';
@@ -152,7 +147,7 @@ module.exports = async function handler(req, res) {
                 console.warn('[MedGzuri] Drive upload skipped: GOOGLE_DRIVE_FOLDER_ID not set');
             } else {
                 try {
-                    console.warn('[MedGzuri] Uploading', uploadFiles.length, 'file(s) to Drive for lead:', name);
+
                     const driveResults = await uploadLeadDocuments(uploadFiles, name);
                     documentLinks = driveResults.map(f => ({
                         name: f.name,
@@ -184,23 +179,7 @@ module.exports = async function handler(req, res) {
         }
 
         if (!supabase) {
-            // Fallback: return success but note data isn't persisted
-            return res.status(200).json({
-                success: true,
-                message: 'თქვენი მოთხოვნა მიღებულია. დაგიკავშირდებით მალე!',
-                persisted: false,
-                documentsUploaded: documentLinks.length,
-                ...(driveWarning && { driveWarning }),
-                _debug: {
-                    filesReceived: uploadFiles.length,
-                    contentType: (req.headers['content-type'] || '').substring(0, 60),
-                    hasServiceAccount: !!(process.env.GOOGLE_SERVICE_ACCOUNT_JSON || process.env.GOOGLE_SERVICE_ACCOUNT_KEY),
-                    hasFolderId: !!process.env.GOOGLE_DRIVE_FOLDER_ID,
-                    action,
-                    namePresent: !!name,
-                    driveWarning: driveWarning || 'none'
-                }
-            });
+            return res.status(503).json({ success: false, persisted: false, error: 'მოთხოვნა ვერ შეინახა. სცადეთ მოგვიანებით.' });
         }
 
         try {

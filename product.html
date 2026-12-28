@@ -1791,9 +1791,9 @@
         </div>
         <div class="sidebar-section">
             <div class="sidebar-label">ინსტრუმენტები</div>
-            <a class="sidebar-item" href="/grantkit/grants" data-panel="grants">
+            <a class="sidebar-item" href="/?kind=fund" >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-                გრანტები
+                დაფინანსება
             </a>
             <a class="sidebar-item" href="/intake" data-panel="intake">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/></svg>
@@ -1818,7 +1818,7 @@
         <div class="sidebar-tier" id="sidebarTier">
             <span class="tier-badge free" id="tierBadge">FREE</span>
             <div class="tier-usage" id="tierUsage">3/3 ძიება დარჩა</div>
-            <button class="tier-upgrade" id="tierUpgrade" onclick="window.open('https://grantkit.gumroad.com/l/grantkit','_blank')">Upgrade to Pro — $9/თვე</button>
+            <a href="/?kind=trial" id="tierUpgrade">კლინიკური კვლევები</a>
         </div>
     </aside>
 
@@ -2176,7 +2176,6 @@
                     badge.textContent = 'PRO';
                     badge.className = 'tier-badge pro';
                     usage.textContent = 'შეუზღუდავი ძიება';
-                    upgrade.style.display = 'none';
                 } else {
                     badge.textContent = 'FREE';
                     badge.className = 'tier-badge free';
@@ -2186,7 +2185,7 @@
                 // Profile panel
                 var ptn = document.getElementById('profile-tier-name');
                 var ptd = document.getElementById('profile-tier-desc');
-                if (ptn) ptn.textContent = d.tier === 'pro' ? 'Pro ($9/თვე)' : 'Free';
+                if (ptn) ptn.textContent = d.tier === 'pro' ? 'Pro' : 'Free';
                 if (ptd) ptd.textContent = d.tier === 'pro' ? 'შეუზღუდავი ძიება' : '3 ძიება დღეში';
             }).catch(function(){});
 

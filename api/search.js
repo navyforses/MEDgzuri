@@ -617,6 +617,7 @@ const SEARCH_HANDLERS = {
  * @param {import('http').ServerResponse} res
  */
 module.exports = async function handler(req, res) {
+    if (req.query?.mg === 'catalog') return require('../lib/catalog-api')(req, res);
     // CORS & security headers (shared from lib/security.js)
     setSecurityHeaders(res);
     if (setCorsHeaders(req, res)) return; // OPTIONS handled

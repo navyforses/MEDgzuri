@@ -291,7 +291,7 @@ testAsync('Returns 405 for GET requests', async () => {
     assert.strictEqual(res.statusCode, 405);
 });
 
-testAsync('Creates lead without Supabase (fallback)', async () => {
+testAsync('Rejects unsaved lead without Supabase', async () => {
     const res = mockRes();
     await leadsHandler(mockReq('POST', {
         action: 'create',
@@ -300,8 +300,8 @@ testAsync('Creates lead without Supabase (fallback)', async () => {
         email: 'test@example.com',
         message: 'Test message'
     }), res);
-    assert.strictEqual(res.statusCode, 200);
-    assert.strictEqual(res.body.success, true);
+    assert.strictEqual(res.statusCode, 503);
+    assert.strictEqual(res.body.success, false);
     assert.strictEqual(res.body.persisted, false);
 });
 
