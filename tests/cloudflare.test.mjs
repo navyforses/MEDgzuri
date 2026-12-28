@@ -44,6 +44,28 @@ test('sign-in accepts only the configured mailbox and a verified staff profile',
     const response=await login({action:'verify',email,code})
     assert.deepEqual(await response.json(),{access_token:'test',user:{role:'admin'}})
 })
+test('callback validates a confirmed mailbox and a staff role without echoing tokens',async t=>{
+    const email='admin@example.test'
+    let profile={email,email_confirmed_at:null},role='admin'
+    const mock=t.mock.method(globalThis,'fetch',async url=>{
+        if(url.includes('/otp?'))return Response.json({})
+        return Response.json(url.endsWith('/user')?profile:[{role}])
+    })
+    const submit=data=>web.fetch(new Request(origin+'/api/auth',{method:'POST',
+        headers:{origin,authorization:'Bearer test-token','content-type':'application/json','content-length':String(JSON.stringify(data).length)},
+        body:JSON.stringify(data)}),{...env,MG_ADMIN_EMAIL:email})
+    await submit({action:'send',email})
+    assert.equal(new URL(mock.mock.calls[0].arguments[0]).searchParams.get('redirect_to'),'http://127.0.0.1:39150/login')
+    const complete=()=>submit({action:'session'})
+    assert.equal((await complete()).status,403)
+    profile={email:'other@example.test',email_confirmed_at:'confirmed'}
+    assert.equal((await complete()).status,403)
+    profile.email=email
+    role='user'
+    assert.equal((await complete()).status,403)
+    role='admin'
+    assert.deepEqual(await (await complete()).json(),{user:{role:'admin'}})
+})
 test('web refuses unsupported writes and fails closed',async()=>{
     assert.equal((await web.fetch(request(),{})).status,503)
     assert.equal((await web.fetch(request({action:'support'}),env)).status,503)

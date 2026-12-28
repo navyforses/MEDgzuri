@@ -1,31 +1,60 @@
-<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MedGzuri · თანამშრომლის შესვლა</title><link rel="stylesheet" href="/catalog.css"></head>
-<body><main><p><a class="brand" href="/">Med&გზური</a></p>
-<h1>თანამშრომლის შესვლა</h1><p>კატალოგის ნახვა შეგიძლიათ რეგისტრაციის გარეშე.</p>
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>MedGzuri · თანამშრომლის შესვლა</title>
+<link rel="stylesheet" href="/catalog.css">
+</head>
+<body><main>
+<p><a class="brand" href="/">Med&გზური</a></p>
+<h1>ადმინისტრატორის შესვლა</h1>
+<p>გახსენით წერილი ამავე კომპიუტერზე და დააჭირეთ ღილაკს „Log In“. პანელი ავტომატურად გაიხსნება.</p>
+<p role="status" aria-live="polite"></p>
 <form><label>ელფოსტა<input name="email" type="email" autocomplete="username" required></label>
-<div hidden><label>ერთჯერადი ბმული ან კოდი<input name="code" type="password" maxlength="4096" autocomplete="one-time-code"></label></div>
-<button>ბმულის მიღება</button><p role="status"></p></form></main>
+<button>შესვლის ბმულის მიღება</button></form></main>
 <script>
-document.querySelector('form').onsubmit=async e=>{
+const form=document.querySelector('form'), statusText=document.querySelector('[role=status]')
+const submit=form.querySelector('button')
+async function auth(data,token){
+    const headers={'Content-Type':'application/json'}
+    if(token)headers.Authorization='Bearer '+token
+    const response=await fetch('/api/auth',{method:'POST',headers,body:JSON.stringify(data),redirect:'error'})
+    if(!response.ok)throw Error()
+    return response.json()
+}
+async function finish(){
+    if(!location.hash&&!location.search)return
+    const params=new URLSearchParams(location.hash.slice(1))
+    history.replaceState(null,'','/login')
+    const access_token=params.get('access_token')
+    if(!access_token){
+        statusText.textContent='ეს ბმული აღარ მუშაობს. მოითხოვეთ ახალი წერილი და გახსენით მხოლოდ ბოლო ბმული.'
+        return
+    }
+    form.hidden=true
+    statusText.textContent='ვამოწმებთ ადმინისტრატორის უფლებას…'
+    try{
+        const {user}=await auth({action:'session'},access_token)
+        const expires_at=Number(params.get('expires_at'))||Math.floor(Date.now()/1000)+Number(params.get('expires_in')||3600)
+        sessionStorage.setItem('medGzuriSession',JSON.stringify({access_token,expires_at,user}))
+        location.replace('/dashboard')
+    }catch{
+        statusText.textContent='პანელმა შესვლა ვერ დაადასტურა. შეამოწმეთ კავშირი და მოითხოვეთ ახალი წერილი.'
+        form.hidden=false
+    }
+}
+form.onsubmit=async e=>{
     e.preventDefault()
-    const form=e.currentTarget
-    const code=form.elements.code, send=code.closest('div').hidden
-    const submit=form.querySelector('button'), status=form.querySelector('[role=status]')
     submit.disabled=true
     try{
-        const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:send?'send':'verify',email:form.elements.email.value,code:code.value.trim()})})
-        if(!r.ok)throw Error()
-        if(send){
-            form.elements.email.readOnly=true
-            code.closest('div').hidden=false
-            code.required=true
-            submit.textContent='შესვლა'
-            status.textContent='წერილში ღილაკზე მარჯვენა კლიკით დააკოპირეთ ბმული გახსნის გარეშე და ჩასვით ზემოთ. ბმული სხვას არ გაუზიაროთ.'
-            code.focus()
-            return
-        }
-        sessionStorage.setItem('medGzuriSession',JSON.stringify(await r.json()))
-        location.replace('/dashboard')
-    }catch{status.textContent='ვერ მოხერხდა შესვლა. გადაამოწმეთ ელფოსტა ან კოდი.'}
-    finally{submit.disabled=false}
+        await auth({action:'send',email:form.elements.email.value})
+        statusText.textContent='წერილი გაიგზავნა. ამ კომპიუტერზე გახსენით ბოლო წერილი და დააჭირეთ „Log In“. არაფრის კოპირება არ გჭირდებათ.'
+        form.hidden=true
+    }catch{
+        statusText.textContent='წერილი ვერ გაიგზავნა. შეამოწმეთ მისამართი ან სცადეთ მოგვიანებით.'
+        submit.disabled=false
+    }
 }
+finish()
 </script></body></html>

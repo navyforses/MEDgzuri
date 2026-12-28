@@ -38,9 +38,19 @@ async function handle(request,env){
     if(!b||typeof b!=='object'||Array.isArray(b))return json({},400)
     if(path==='/api/auth'){
         const email=env.MG_ADMIN_EMAIL
+        if(b.action==='session'){
+            const access_token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]
+            if(!email||!access_token||access_token.length>8192)return denied()
+            const user=await upstream(env,'/auth/v1/user',null,access_token)
+            if(!user?.email_confirmed_at||user.email!==email)return denied()
+            const role=await staff(env,access_token)
+            if(!role)return denied()
+            return json({user:{role}})
+        }
         if(!email||typeof b.email!=='string'||b.email.trim().toLowerCase()!==email)return denied()
         if(b.action==='send'){
-            const sent=await upstream(env,'/auth/v1/otp',{email,create_user:true})
+            const callback='http://127.0.0.1:39150/login'
+            const sent=await upstream(env,'/auth/v1/otp?redirect_to='+encodeURIComponent(callback),{email,create_user:false})
             return sent?json({sent:true}):unavailable()
         }
         if(b.action!=='verify'||typeof b.code!=='string'||b.code.length>4096)return denied()
