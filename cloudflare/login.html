@@ -2,17 +2,30 @@
 <body><main><p><a class="brand" href="/">Med&გზური</a></p>
 <h1>თანამშრომლის შესვლა</h1><p>კატალოგის ნახვა შეგიძლიათ რეგისტრაციის გარეშე.</p>
 <form><label>ელფოსტა<input name="email" type="email" autocomplete="username" required></label>
-<label>პაროლი<input name="password" type="password" autocomplete="current-password" required></label>
-<button>შესვლა</button><p role="status"></p></form></main>
+<div hidden><label>ერთჯერადი ბმული ან კოდი<input name="code" type="password" maxlength="4096" autocomplete="one-time-code"></label></div>
+<button>ბმულის მიღება</button><p role="status"></p></form></main>
 <script>
 document.querySelector('form').onsubmit=async e=>{
     e.preventDefault()
     const form=e.currentTarget
+    const code=form.elements.code, send=code.closest('div').hidden
+    const submit=form.querySelector('button'), status=form.querySelector('[role=status]')
+    submit.disabled=true
     try{
-        const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))})
+        const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:send?'send':'verify',email:form.elements.email.value,code:code.value.trim()})})
         if(!r.ok)throw Error()
+        if(send){
+            form.elements.email.readOnly=true
+            code.closest('div').hidden=false
+            code.required=true
+            submit.textContent='შესვლა'
+            status.textContent='წერილში ღილაკზე მარჯვენა კლიკით დააკოპირეთ ბმული გახსნის გარეშე და ჩასვით ზემოთ. ბმული სხვას არ გაუზიაროთ.'
+            code.focus()
+            return
+        }
         sessionStorage.setItem('medGzuriSession',JSON.stringify(await r.json()))
         location.replace('/dashboard')
-    }catch{form.querySelector('[role=status]').textContent='ვერ მოხერხდა შესვლა. გადაამოწმეთ წვდომა.'}
+    }catch{status.textContent='ვერ მოხერხდა შესვლა. გადაამოწმეთ ელფოსტა ან კოდი.'}
+    finally{submit.disabled=false}
 }
 </script></body></html>

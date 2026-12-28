@@ -1,11 +1,11 @@
 {
   "name": "medgzuri-source-check",
-  "main": "./daily.mjs",
+  "main": "./check.mjs",
   "compatibility_date": "2026-01-15",
   "compatibility_flags": ["nodejs_compat","fetch_redirect_error"],
   "workers_dev": false,
   "preview_urls": false,
-  "vars": {"MG_PROCESS_ENABLED":"false","MG_SCHEDULER":"off"},
-  "triggers": {"crons":[]},
+  "vars": {"MG_PROCESS_ENABLED":"true","MG_SCHEDULER":"cloudflare"},
+  "triggers": {"crons":["0 5 * * *"]},
   "observability": {"enabled":false}
 }

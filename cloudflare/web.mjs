@@ -1,6 +1,4 @@
-import pg from 'pg'
-import catalog from '../lib/catalog-manage.js'
-
+const stages=['ახალი მოთხოვნა','დოკუმენტები მოსამზადებელია','მომხმარებლის დასადასტურებელი','გაგზავნილი','დამატებითი ინფორმაცია მოთხოვნილია','გადაწყვეტილება მიღებულია']
 const json=(data,status=200)=>Response.json(data,{status,headers:{
     'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'
 }})
@@ -39,8 +37,26 @@ async function handle(request,env){
     const b=await request.json().catch(()=>null)
     if(!b||typeof b!=='object'||Array.isArray(b))return json({},400)
     if(path==='/api/auth'){
-        if(typeof b.email!=='string'||typeof b.password!=='string')return denied()
-        const session=await upstream(env,'/auth/v1/token?grant_type=password',{email:b.email,password:b.password})
+        const email=env.MG_ADMIN_EMAIL
+        if(!email||typeof b.email!=='string'||b.email.trim().toLowerCase()!==email)return denied()
+        if(b.action==='send'){
+            const sent=await upstream(env,'/auth/v1/otp',{email,create_user:true})
+            return sent?json({sent:true}):unavailable()
+        }
+        if(b.action!=='verify'||typeof b.code!=='string'||b.code.length>4096)return denied()
+        let payload
+        if(/^\d{6,10}$/.test(b.code))payload={email,token:b.code,type:'email'}
+        else{
+            let link
+            try{link=new URL(b.code)}catch{return denied()}
+            const hash=link.searchParams.get('token')
+            if(link.origin!==env.SUPABASE_URL||link.pathname!=='/auth/v1/verify'||
+                !['signup','magiclink','email'].includes(link.searchParams.get('type'))||
+                !hash||!/^[a-zA-Z0-9_-]{20,256}$/.test(hash))return denied()
+            payload={token_hash:hash,type:'email'}
+        }
+        const session=await upstream(env,'/auth/v1/verify',payload)
+        if(session?.user?.email!==email||!session?.user?.email_confirmed_at)return denied()
         const role=await staff(env,session?.access_token)
         if(!role)return denied()
         return json({access_token:session.access_token,expires_at:session.expires_at,user:{role}})
@@ -55,15 +71,11 @@ async function handle(request,env){
     const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]
     const role=await staff(env,token)
     if(!role)return denied()
-    if(!env.MG_PRIVATE_DB_URL)return unavailable()
-    if(b.action==='settings'&&b.facebook)return denied()
-    const db=new pg.Client({connectionString:env.MG_PRIVATE_DB_URL,ssl:{rejectUnauthorized:true},connectionTimeoutMillis:5000,statement_timeout:8000})
-    try{
-        await db.connect()
-        await db.query('set role mg_staff')
-        const result=await catalog.manage(db,b,role)
-        return json(b.action==='list'?result:{ok:true})
-    }finally{await db.end()}
+    if(b.action==='settings'&&(b.facebook||b.auto?.length))return denied()
+    if(!['list','add','fund','archive','verify','toggle','stage','settings'].includes(b.action))return denied()
+    const result=await upstream(env,'/rest/v1/rpc/mg_panel',{cmd:b},token)
+    if(!result)return json({},422)
+    return json(b.action==='list'?{...result,stages}:result)
 }
 export default {async fetch(request,env){
     try{return await handle(request,env)}
