@@ -1,5 +1,5 @@
 import pg from 'pg'
-import catalog from '../lib/catalog-api.js'
+import catalog from '../lib/catalog-manage.js'
 
 const json=(data,status=200)=>Response.json(data,{status,headers:{
     'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'
@@ -10,7 +10,7 @@ async function upstream(env,path,body,token){
     const headers={apikey:env.SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'}
     if(token)headers.Authorization='Bearer '+token
     const response=await fetch(env.SUPABASE_URL+path,{method:body?'POST':'GET',headers,
-        body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(7000),redirect:'error'})
+        body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(7000),redirect:'manual'})
     if(!response.ok)return null
     return response.json()
 }
