@@ -40,6 +40,16 @@ function matches(r,f){
         return value.toLowerCase().includes(v.trim().toLowerCase())
     })
 }
+const statuses=new Map([
+    ['RECRUITING','მონაწილეთა მიღება მიმდინარეობს'],
+    ['NOT_YET_RECRUITING','დაგეგმილია · მიღება ჯერ არ დაწყებულა'],
+    ['ENROLLING_BY_INVITATION','მონაწილეობა მხოლოდ მოწვევით'],
+    ['ACTIVE_NOT_RECRUITING','კვლევა მიმდინარეობს · ახალი მონაწილეების მიღება დახურულია']
+])
+function eligible(r){
+    if(r.source_id==='ctg')return r.original?.type==='INTERVENTIONAL'&&statuses.has(r.source_status)
+    return r.source_status==='OPEN'&&!/^NCT/i.test(r.id)&&!!r.original?.apply
+}
 function directory(filtered,offline=false){
     const empty=add(results,'div','',{className:'empty'})
     add(empty,'small','ოფიციალური წყაროები')
@@ -62,18 +72,24 @@ function directory(filtered,offline=false){
 function showList(rows){
     if(trial){
         $('h1').textContent='კლინიკური კვლევები'
-        $('#subtitle').textContent='კვლევები, რომლებიც მონაწილეებს იღებენ. '+cost
+        $('#subtitle').textContent='მიმდინარე და დაგეგმილი ინტერვენციული კვლევები. თითოეულ ბარათზე მითითებულია მონაწილეთა მიღების სტატუსი. '+cost
     }
     add(filters,'h2','ფილტრები')
     const fields={disease:'დაავადება',age:'ასაკი (წლები)',country:'ქვეყანა',type:trial?'კვლევის ტიპი':'დაფინანსების ტიპი',
         ...(trial?{phase:'ფაზა'}:{residence:'რეზიდენტობა / მოქალაქეობა',expires:'ვადა ამ თარიღიდან'})}
     for(const [name,title] of Object.entries(fields))
         add(add(filters,'label',title),'input','',{name,type:name==='age'?'number':name==='expires'?'date':'text',min:'0'})
+    if(trial){
+        const select=add(add(filters,'label','მონაწილეთა მიღება'),'select','',{name:'recruitment'})
+        add(select,'option','ყველა სტატუსი',{value:''})
+        for(const [value,label] of statuses)add(select,'option',label,{value})
+    }
     add(filters,'button','გასუფთავება',{type:'reset'})
     function render(){
         const data=Object.fromEntries(new FormData(filters))
-        const section=rows.filter(r=>r.source_status===(trial?'RECRUITING':'OPEN'))
-        const list=section.filter(r=>matches(r,data))
+        const section=rows.filter(r=>(r.source_id==='ctg')===trial)
+        const {recruitment,...criteria}=data
+        const list=section.filter(r=>(!recruitment||r.source_status===recruitment)&&matches(r,criteria))
         results.replaceChildren()
         if(data.age&&section.some(r=>!r.original.age?.replace('–','').trim()))
             add(results,'p','ასაკის ფილტრი გამოტოვებს ჩანაწერებს, რომელთა ასაკობრივი პირობები უცნობია.')
@@ -81,11 +97,11 @@ function showList(rows){
         else directory(section.length>0)
         for(const r of list){
             const item=add(results,'article','')
-            add(item,'b',trial?'მონაწილეთა მიღება მიმდინარეობს':'განაცხადების მიღება ღიაა')
+            add(item,'b',trial?statuses.get(r.source_status):'განაცხადების მიღება ღიაა')
             add(item,'h2',r.ka.title)
             add(item,'p',r.original.organization+' · '+country(r.original.country))
             add(item,'p',r.ka.type)
-            add(item,'a','პირობები და განაცხადი →',{href:'/?kind='+(trial?'trial':'fund')+'&id='+encodeURIComponent(r.id),className:'button'})
+            add(item,'a',trial?'კვლევის პირობები →':'პირობები და განაცხადი →',{href:'/?kind='+(trial?'trial':'fund')+'&id='+encodeURIComponent(r.id),className:'button'})
         }
     }
     filters.oninput=render
@@ -98,13 +114,13 @@ function detail(r){
     $('#layout').style.display='block'
     results.replaceChildren()
     if(!r){$('h1').textContent='ჩანაწერი მიუწვდომელია';$('#subtitle').textContent='შესაძლოა მიღება დასრულდა ან ინფორმაცია გადამოწმებას საჭიროებს.';return}
-    const o=r.original,k=r.ka,isTrial=r.source_status==='RECRUITING'
+    const o=r.original,k=r.ka,isTrial=r.source_id==='ctg'
     $('#trial').classList.toggle('active',isTrial)
     $('#fund').classList.toggle('active',!isTrial)
     $('h1').textContent=k.title
     $('#subtitle').textContent=r.id+' · '+o.organization+' · '+country(o.country)
     const box=add(results,'article','')
-    add(box,'b',(isTrial?'მონაწილეთა მიღება მიმდინარეობს':'განაცხადების მიღება ღიაა')+' · გადამოწმდა '+date(r.last_checked_at))
+    add(box,'b',(isTrial?statuses.get(r.source_status):'განაცხადების მიღება ღიაა')+' · გადამოწმდა '+date(r.last_checked_at))
     add(box,'h2',k.type)
     if(r.source_updated_at)add(box,'p','წყაროს განახლება · '+date(r.source_updated_at))
     if(isTrial){
@@ -120,12 +136,13 @@ function detail(r){
     const orig=add(box,'details','')
     add(orig,'summary','ოფიციალური ორიგინალი')
     add(orig,'p',[o.title,o.disease,o.type,o.criteria].join('\n'))
-    add(box,'a',isTrial?'ClinicalTrials.gov · ცენტრის კონტაქტი ↗':'ოფიციალური პირობები ↗',{href:r.original_url})
+    add(box,'a',isTrial?'ClinicalTrials.gov · კვლევის ოფიციალური გვერდი ↗':'ოფიციალური პირობები ↗',{href:r.original_url})
     if(o.apply)add(box,'a','ოფიციალური განაცხადი ↗',{href:o.apply})
     add(box,'p','ბმულზე გადასვლა უფასოა. საბოლოო პირობები გადაამოწმეთ წყაროსთან.')
-    add(box,'a','როგორ მოვამზადო განაცხადი ↓',{href:'#help'})
+    if(!isTrial||r.source_status==='RECRUITING')add(box,'a','როგორ მოვამზადო განაცხადი ↓',{href:'#help'})
 }
 const path='/mg-api/catalog'
 fetch(path,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()})
+.then(rows=>rows.filter(eligible))
 .then(rows=>id?detail(rows.find(r=>r.id===id)):showList(rows))
 .catch(()=>{filters.remove();$('#layout').style.display='block';results.replaceChildren();directory(false,true)})
