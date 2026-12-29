@@ -6,3 +6,6 @@ node_modules/
 secrets/
 *.json.key
 *-sa.json
+
+.wrangler/
+.dev.vars*
