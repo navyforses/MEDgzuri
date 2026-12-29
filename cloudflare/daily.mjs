@@ -33,10 +33,10 @@ export default {async scheduled(event,env){
                     const item=trial(study)
                     if(ids.includes(item.id))items.push(prepare(item))
                 }
-                const found=JSON.parse(await load(CT+'?filter.overallStatus=RECRUITING&sort=LastUpdatePostDate:desc&pageSize=3'))
+                const found=JSON.parse(await load(CT+'?filter.advanced=AREA%5BStudyType%5DINTERVENTIONAL&filter.overallStatus=RECRUITING,NOT_YET_RECRUITING,ACTIVE_NOT_RECRUITING,ENROLLING_BY_INVITATION&sort=LastUpdatePostDate:desc&pageSize=3'))
                 for(const study of found.studies){
                     const item=trial(study)
-                    if(item.original&&!ids.includes(item.id))items.push(prepare(item))
+                    if(items.length<10&&item.original&&!ids.includes(item.id))items.push(prepare(item))
                 }
                 ok=ids.every(id=>items.some(item=>item.id===id))
             }else if(source==='hw-cll'){
