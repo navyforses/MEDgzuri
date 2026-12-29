@@ -1,7 +1,8 @@
 {
   "version": 2,
+  "alias": ["medgzuri.com", "www.medgzuri.com"],
   "framework": null,
-  "ignoreCommand": "if [ \"$VERCEL_GIT_COMMIT_REF\" = main ] || [ \"$VERCEL_GIT_COMMIT_REF\" = release/medgzuri-domain ]; then exit 1; fi; exit 0",
+  "ignoreCommand": "if [ \"$VERCEL_GIT_COMMIT_REF\" = main ]; then exit 1; fi; exit 0",
   "installCommand": "",
   "buildCommand": "",
   "outputDirectory": "gateway",
