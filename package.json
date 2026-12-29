@@ -4,6 +4,7 @@
   "description": "MED&გზური — Georgian medical research navigation service",
   "private": true,
   "scripts": {
+    "check:edge": "node build-site.cjs && wrangler deploy --dry-run --outdir .wrangler/check --minify && node --test --test-concurrency=1 tests/edge.test.cjs tests/routes.test.cjs",
     "dev": "vercel dev",
     "test": "node tests/api.test.js",
     "lint": "echo 'No linter configured yet'"
@@ -15,5 +16,9 @@
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261217.1",
+    "wrangler": "4.177.0"
   }
 }

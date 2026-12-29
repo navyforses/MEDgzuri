@@ -49,7 +49,7 @@ export default {async fetch(request,env){
  if(path.startsWith('/mg-api/')){
     if(!['/mg-api/auth','/mg-api/catalog'].includes(path))return failure(404)
     url.pathname='/api/'+path.slice(8)
-    return env.CATALOG.fetch(new Request(url,request))
+    return await env.CATALOG.fetch(new Request(url,request))
  }
  if(path.startsWith('/api/'))return await legacy(request,url)
  if(/^\/grantkit(\/|$)/.test(path))return Response.redirect(url.origin+'/?kind=fund',302)
