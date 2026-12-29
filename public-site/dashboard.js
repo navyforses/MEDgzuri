@@ -96,6 +96,19 @@ function render(){
 const count=k=>data.records.filter(r=>r.verification_status===k).length
 const byId=id=>data.sources.find(s=>s.source_id===id)
 const srcName=s=>s.source_id==='ctg'?'ClinicalTrials.gov':s.owner_name
+const monitored=s=>s.rules?.directory==='medical-support'&&Number.isInteger(s.rules.slot)&&s.cadence==='daily'
+const schedule='კვლევები და HealthWell · 09:00. ფონდები · ყოველ 20 წუთში ერთი წყარო, თითოეული დღეში ერთხელ. თბილისის დრო.'
+const watchLabels={review:'გვერდი შეიცვალა',first:'საჭიროა პირველი შეფასება',unavailable:'ვერ წაიკითხა',unchanged:'უცვლელია',waiting:'პირველი გაშვების მოლოდინში',late:'შემოწმება დაგვიანდა',off:'გამორთული'}
+function watchState(s){
+    if(!s.enabled)return 'off'
+    if(Date.now()-Date.parse(s.last_attempt)>26*3600000)return 'late'
+    if(!s.rules.cron_at)return s.health==='OK'?'waiting':'unavailable'
+    return s.rules.result==='review'&&!s.rules.baseline?'first':s.rules.result
+}
+function slotTime(slot){
+    const minutes=(slot*20+243)%1440
+    return [Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
 function overview(){
     const stats=div(root,'stats'),n=data.records.length,active=data.sources.filter(s=>s.enabled)
     for(const [label,value,ico,tone,tab,filter] of [
@@ -117,8 +130,14 @@ function overview(){
     el(el(ring,'strong',String(n)),'small','სულ')
     const health=div(split,'card'),bar=div(health,'bar')
     el(bar,'h2','წყაროების შემოწმება');button(bar,'ყველა წყარო →',()=>move('sources'),'link')
-    el(health,'small',data.settings[0].enabled?'ყოველდღე 09:00 · თბილისის დროით':'შემოწმება შეჩერებულია')
-    for(const s of active)sourceRow(health,s,false)
+    el(health,'small',data.settings[0].enabled?schedule:'შემოწმება შეჩერებულია')
+    for(const s of active.filter(s=>!monitored(s)))sourceRow(health,s,false)
+    const group=active.filter(monitored)
+    if(group.length){
+        el(health,'h3','ფონდების მონიტორინგი · '+group.length)
+        const totals=Object.entries(watchLabels).map(([k,label])=>[label,group.filter(s=>watchState(s)===k).length])
+        for(const [label,num] of totals)if(num){const row=div(health,'line');el(row,'span',label);el(row,'b',String(num))}
+    }
     if(!active.length)el(health,'p','აქტიური წყარო არ არის','quiet')
 }
 function records(){
@@ -149,7 +168,16 @@ function records(){
 }
 function sourceRow(parent,s,edit){
     const row=div(parent,'line'),left=div(row)
-    link(left,srcName(s)+' ↗',s.url)
+    link(left,srcName(s)+' ↗',monitored(s)?s.rules.watch:s.url)
+    if(monitored(s)){
+        const state=watchState(s)
+        el(left,'small','ყოველდღე '+slotTime(s.rules.slot)+' · თბილისი')
+        el(left,'small',(s.rules.cron_at?'ბოლო ავტომატური შემოწმება':'საწყისი შემოწმება')+' · '+time(s.last_attempt))
+        if(state==='unavailable')el(left,'small',Number(s.rules.last_code)?'HTTP '+s.rules.last_code+' · შიგთავსი ვერ შემოწმდა':'კავშირი ვერ დამყარდა')
+        if(state==='review')el(left,'small','საჭიროა პირობების ხელახლა გადამოწმება')
+        pill(div(row,'actions'),watchLabels[state]||'შესამოწმებელი',state==='unchanged'?'teal':state==='waiting'?'blue':state==='off'?'gray':'amber')
+        return
+    }
     const auto=['ctg','hw-cll'].includes(s.source_id)
     el(left,'small',auto?'ბოლო წარმატება · '+time(s.last_success):'ხელით შემოწმება · '+s.country)
     const right=div(row,'actions')
@@ -161,14 +189,26 @@ function sourceRow(parent,s,edit){
 function sources(){
     const card=div(root,'card')
     el(card,'h2','წყაროების რეესტრი')
-    el(card,'p','ავტომატური შემოწმება მუშაობს მხოლოდ ჩართული წყაროებისთვის.','muted')
-    for(const s of data.sources)sourceRow(card,s,true)
+    el(card,'p',data.settings[0].enabled?schedule:'შემოწმება შეჩერებულია','muted')
+    const tools=div(card,'tools'),list=div(card)
+    const input=el(tools,'input','','',{type:'search',placeholder:'ორგანიზაციის ძებნა'})
+    input.setAttribute('aria-label','ორგანიზაციის ძებნა')
+    const filter=select(tools,[['','ყველა წყარო'],['watch','ფონდების მონიტორინგი'],...Object.entries(watchLabels)],'',renderSources,'შემოწმების სტატუსი')
+    function renderSources(){
+        list.replaceChildren()
+        const rows=data.sources.filter(s=>srcName(s).toLowerCase().includes(input.value.trim().toLowerCase())&&
+            (!filter.value||monitored(s)&&(filter.value==='watch'||watchState(s)===filter.value)))
+        el(list,'small','ნაპოვნია · '+rows.length)
+        for(const s of rows)sourceRow(list,s,true)
+    }
+    input.oninput=renderSources
+    renderSources()
 }
 function settings(){
     const c=data.settings[0],card=div(root,'card grid')
     el(card,'h2','ყოველდღიური შემოწმება')
     const row=div(card,'bar')
-    el(row,'p','09:00 · თბილისის დროით')
+    el(row,'p',schedule)
     button(row,c.enabled?'შემოწმების შეჩერება':'შემოწმების ჩართვა',()=>save('settings',{enabled:!c.enabled}),'primary')
     for(const [label,value] of [['ქართული თარგმანი','მხოლოდ მოთხოვნით'],['ავტომატური გამოქვეყნება','გამორთულია'],['Facebook · რიგში '+data.queue.length,'გამორთულია']]){
         const r=div(card,'line');el(r,'span',label);pill(r,value,'gray')
