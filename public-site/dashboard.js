@@ -209,7 +209,11 @@ function review(r){
     const bar=div(box,'bar')
     link(bar,srcName(byId(r.source_id))+' · წყარო ↗',r.original_url)
     el(bar,'small','შემოწმდა '+time(r.last_checked_at)+' · ვერსია '+r.revision)
-    const can=['OPEN','RECRUITING'].includes(r.source_status)&&!['Closed/Archived','Published'].includes(r.verification_status)
+    const admission=new Map([['RECRUITING','მიღება ღიაა'],['NOT_YET_RECRUITING','დაგეგმილია · მიღება ჯერ არ დაწყებულა'],['ACTIVE_NOT_RECRUITING','მიმდინარეობს · მიღება დახურულია'],['ENROLLING_BY_INVITATION','მხოლოდ მოწვევით']])
+    const trial=r.source_id==='ctg'
+    const allowed=trial?r.original?.type==='INTERVENTIONAL'&&admission.has(r.source_status):r.source_status==='OPEN'&&!/^NCT/i.test(r.id)&&!!r.original?.apply
+    if(trial)el(box,'p',allowed?'ინტერვენციული კვლევა · '+admission.get(r.source_status):'გამოქვეყნება შეზღუდულია. გადაამოწმეთ კვლევის ტიპი და მიღების სტატუსი.')
+    const can=allowed&&!['Closed/Archived','Published'].includes(r.verification_status)
     const args={id:r.id,revision:r.revision},fields={},canTranslate=['ctg','hw-cll'].includes(r.source_id)&&['Pending review','Needs recheck'].includes(r.verification_status)
     const detail=el(box,'details');el(detail,'summary','ორგანიზაცია, ქვეყანა და დამატებითი ინფორმაცია')
     el(detail,'div',[r.original.organization,r.original.country,r.original.phase,r.original.age,r.original.sex,r.original.centers].filter(Boolean).join('\n'),'original')
@@ -258,7 +262,7 @@ function review(r){
         if(confirm('შევინახო გადამოწმებულად? ჩანაწერი საჯაროდ არ გამოჩნდება.'))save('verify',{...args,ka})
     },'primary')
     if(r.verification_status!=='Closed/Archived')button(foot,'არქივში გადატანა',()=>{if(confirm('გადავიტანო ჩანაწერი არქივში?'))save('archive',args)})
-    if(r.verification_status==='Verified')button(foot,'საიტზე გამოქვეყნება',()=>{
+    if(can&&r.verification_status==='Verified')button(foot,'საიტზე გამოქვეყნება',()=>{
         if(dirty){note.textContent='ჯერ შეინახეთ ცვლილებები და ხელახლა გახსენით ჩანაწერი.';return}
         if(confirm(r.id+' · გადავამოწმე წყარო და ქართული ტექსტი. გამოვაქვეყნო საჯაროდ?'))save('publish',args)
     },'primary')

@@ -18,4 +18,12 @@ record.original.age=' – '
 assert.ok(!ctx.matches(record,{age:'10'}))
 record.original.country='US'
 assert.ok(ctx.matches(record,{country:'აშშ'}))
+const active=['RECRUITING','ACTIVE_NOT_RECRUITING','ENROLLING_BY_INVITATION','NOT_YET_RECRUITING']
+for(const source_status of [...active,'COMPLETED','UNKNOWN','SUSPENDED','TERMINATED','WITHDRAWN','OPEN']){
+    for(const type of ['INTERVENTIONAL','OBSERVATIONAL','EXPANDED_ACCESS',undefined]){
+        assert.equal(ctx.eligible({id:'NCT00000001',source_id:'ctg',original:{type},source_status}),active.includes(source_status)&&type==='INTERVENTIONAL')
+    }
+}
+assert.ok(ctx.eligible({id:'IE-CHILD',source_id:'ie-child',source_status:'OPEN',original:{apply:'https://www.cancer.ie/'}}))
+assert.equal(vm.runInNewContext('new Set(statuses.values()).size',ctx),4)
 console.log('Catalog filter scenarios passed')
