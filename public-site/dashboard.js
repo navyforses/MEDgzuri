@@ -1,6 +1,5 @@
 'use strict'
 const $=s=>document.querySelector(s), root=$('#body'), dialog=$('#modal'), box=$('#content')
-const prod=true
 const key='mgPanelV1'
 const api='/mg-api/'
 const words={'Pending review':'შესამოწმებელი','Needs recheck':'ხელახლა შესამოწმებელი',Verified:'გადამოწმებული',Published:'გამოქვეყნებული','Closed/Archived':'არქივი'}

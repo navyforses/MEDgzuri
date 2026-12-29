@@ -9,7 +9,17 @@ function add(root,tag,text,props={}){
 }
 const date=v=>v?new Date(v).toLocaleDateString('ka-GE'):'დასაზუსტებელია'
 const cost='მკურნალობის ხარჯები, მგზავრობა, საცხოვრებელი და კომპენსაცია კვლევის გუნდთან დასაზუსტებელია.'
-const country=s=>s.replaceAll('United States','აშშ').replaceAll('United Kingdom','დიდი ბრიტანეთი')
+const regions='US GB AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE NO IS CH LI UA RS GE'.split(' ')
+const names=new Map([['Czech Republic','ჩეხეთი'],['United States','აშშ'],['United Kingdom','დიდი ბრიტანეთი'],['US','აშშ'],['UK','დიდი ბრიტანეთი']])
+if(typeof Intl.DisplayNames==='function'){
+    const en=new Intl.DisplayNames(['en'],{type:'region'}),ka=new Intl.DisplayNames(['ka'],{type:'region'})
+    for(const code of regions){
+        const label=names.get(en.of(code))||ka.of(code)
+        names.set(code,label)
+        names.set(en.of(code),label)
+    }
+}
+const country=s=>(s||'').split(',').map(v=>names.get(v.trim())||v.trim()).join(', ')
 function matches(r,f){
     const o=r.original
     return Object.entries(f).every(([key,v])=>{
@@ -18,10 +28,15 @@ function matches(r,f){
         if(key==='age'){
             if(!o.age||!o.age.trim().replace('–','').trim())return false
             const [min,max]=o.age.split(' – ')
-            const years=x=>parseFloat(x)/(/Month/.test(x)?12:/Week/.test(x)?52:/Day/.test(x)?365:1)
-            return (!min||+v>=years(min))&&(!max||+v<=years(max))
+            const years=x=>parseFloat(x)/(/Month/i.test(x)?12:/Week/i.test(x)?52:/Day/i.test(x)?365:/Hour/i.test(x)?8760:/Minute/i.test(x)?525600:1)
+            return Number.isFinite(+v)&&+v>=0&&(!min||+v>=years(min))&&(!max||+v<=years(max))
         }
-        const value=[o[key],r.ka[key],key==='country'?country(o.country):''].filter(Boolean).join(' ')
+        if(key==='country'){
+            const query=v.trim()
+            const label=names.get(query.toUpperCase())||query
+            return [o.country,country(o.country)].join(' ').toLowerCase().includes(label.toLowerCase())
+        }
+        const value=[o[key],r.ka[key]].filter(Boolean).join(' ')
         return value.toLowerCase().includes(v.trim().toLowerCase())
     })
 }
@@ -56,18 +71,21 @@ function showList(rows){
         add(add(filters,'label',title),'input','',{name,type:name==='age'?'number':name==='expires'?'date':'text',min:'0'})
     add(filters,'button','გასუფთავება',{type:'reset'})
     function render(){
-        const data=new FormData(filters)
-        const list=rows.filter(r=>(r.source_status==='RECRUITING')===trial&&matches(r,Object.fromEntries(data)))
+        const data=Object.fromEntries(new FormData(filters))
+        const section=rows.filter(r=>r.source_status===(trial?'RECRUITING':'OPEN'))
+        const list=section.filter(r=>matches(r,data))
         results.replaceChildren()
+        if(data.age&&section.some(r=>!r.original.age?.replace('–','').trim()))
+            add(results,'p','ასაკის ფილტრი გამოტოვებს ჩანაწერებს, რომელთა ასაკობრივი პირობები უცნობია.')
         if(list.length)add(results,'p','ნაპოვნია '+list.length)
-        else directory(rows.length>0)
+        else directory(section.length>0)
         for(const r of list){
             const item=add(results,'article','')
             add(item,'b',trial?'მონაწილეთა მიღება მიმდინარეობს':'განაცხადების მიღება ღიაა')
             add(item,'h2',r.ka.title)
             add(item,'p',r.original.organization+' · '+country(r.original.country))
             add(item,'p',r.ka.type)
-            add(item,'a','პირობები და განაცხადი →',{href:'/?id='+encodeURIComponent(r.id),className:'button'})
+            add(item,'a','პირობები და განაცხადი →',{href:'/?kind='+(trial?'trial':'fund')+'&id='+encodeURIComponent(r.id),className:'button'})
         }
     }
     filters.oninput=render
@@ -81,6 +99,8 @@ function detail(r){
     results.replaceChildren()
     if(!r){$('h1').textContent='ჩანაწერი მიუწვდომელია';$('#subtitle').textContent='შესაძლოა მიღება დასრულდა ან ინფორმაცია გადამოწმებას საჭიროებს.';return}
     const o=r.original,k=r.ka,isTrial=r.source_status==='RECRUITING'
+    $('#trial').classList.toggle('active',isTrial)
+    $('#fund').classList.toggle('active',!isTrial)
     $('h1').textContent=k.title
     $('#subtitle').textContent=r.id+' · '+o.organization+' · '+country(o.country)
     const box=add(results,'article','')
@@ -88,7 +108,7 @@ function detail(r){
     add(box,'h2',k.type)
     if(r.source_updated_at)add(box,'p','წყაროს განახლება · '+date(r.source_updated_at))
     if(isTrial){
-        add(box,'p',[o.phase,o.age.replaceAll('Years','წელი'),o.centers].filter(Boolean).join(' · '))
+        add(box,'p',[o.phase,o.age?.replaceAll('Years','წელი'),o.centers].filter(Boolean).join(' · '))
         add(box,'p',cost)
     }else{
         add(box,'p',k.residence)
