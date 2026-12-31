@@ -437,7 +437,7 @@ function channel(root,r){
  add(wrap,'a',t('კონტაქტის წყარო ↗','Contact source ↗'),{href:c.source,rel:'noreferrer noopener',className:'proof24'})
 }
 function closed42(r,now=Date.now()){
- return saved42(r)&&r.expires_at!=null&&Date.parse(r.expires_at)<=now
+ return (saved42(r)||legacy.has(r)&&r.kind==='fund')&&r.expires_at!=null&&Date.parse(r.expires_at)<=now
 }
 function staleOpen42(r,now=Date.now()){
  return r.schemaVersion===3&&r.kind==='fund'&&r.source_status==='OPEN'&&
@@ -658,7 +658,8 @@ function adapt(r){
  const o=r.original,k=r.ka,isTrial=r.source_id==='ctg'
  if(!o||!k||!present(r.source_id)||!present(r.id)||!Number.isSafeInteger(r.revision)||r.revision<1||
     !(Date.parse(r.published_at)<=Date.now())||!(Date.parse(r.last_checked_at)<=Date.now())||
-    !(r.expires_at===null||present(r.expires_at)&&freshV1(r))||
+    // A funding card stays after its deadline and shows that applications have closed.
+    !(r.expires_at===null||present(r.expires_at)&&(isTrial?freshV1(r):Number.isFinite(Date.parse(r.expires_at))))||
     !linkOK(r.original_url)||![k.title,o.title,k.criteria,o.criteria,o.organization].every(present))return null
  if(isTrial?o.type!=='INTERVENTIONAL'||!['RECRUITING','ACTIVE_NOT_RECRUITING','ENROLLING_BY_INVITATION','NOT_YET_RECRUITING'].includes(r.source_status):
      r.source_status!=='OPEN'||/^NCT/i.test(r.id)||o.type==='INTERVENTIONAL'||!linkOK(o.apply))return null
@@ -705,7 +706,7 @@ function validNow43(r){
  checkedCards43.set(r,{at:now,until:saved42(r)?Infinity:Math.min(Date.parse(r.validUntil),r.expires_at==null?Infinity:Date.parse(r.expires_at))})
  return true
 }
-const visibleNow=r=>r.schemaVersion===3?validNow43(r):legacy.has(r)?freshV1(r):eligible(r)&&(r.kind==='trial'||validContact(r.contact))
+const visibleNow=r=>r.schemaVersion===3?validNow43(r):legacy.has(r)?r.kind==='fund'||freshV1(r):eligible(r)&&(r.kind==='trial'||validContact(r.contact))
 const accepting=r=>closed42(r)||staleOpen42(r)?false:legacy.has(r)?r.kind==='trial'?r.source_status==='RECRUITING':r.source_status==='OPEN'&&!routed(r)&&Date.now()-Date.parse(r.last_checked_at)<=97200000:active(r)
 // Stage 1. Only called for rows admitted by the unchanged publication/expiry gates.
 const norm27=value=>String(value??'').normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ')
@@ -1831,10 +1832,10 @@ function expire(){
  if(fresh.length!==rows.length||legacyDue<=now||searchDue28<=now||fundingDue42<=now){rows=fresh;syncView30()}
  fundingDue42=Math.min(Infinity,...rows.map(r=>transition42(r,now)))
  searchDue28=Math.min(Infinity,...rows.map(r=>metadata28(r,r.search28,now)?Date.parse(r.search28.validUntil):Infinity))
- legacyDue=Math.min(Infinity,...rows.filter(r=>legacy.has(r)&&r.kind==='fund'&&!routed(r)).map(r=>Date.parse(r.last_checked_at)+97200001).filter(stamp=>stamp>now),...rows.filter(r=>r.kind==='trial'&&r.source_status==='RECRUITING').map(r=>Date.parse(r.last_checked_at)+7*86400000).filter(stamp=>stamp>now))
+ legacyDue=Math.min(Infinity,...rows.filter(r=>legacy.has(r)&&r.kind==='fund'&&!routed(r)).map(r=>Date.parse(r.last_checked_at)+97200001).filter(stamp=>stamp>now),...rows.filter(r=>legacy.has(r)&&r.kind==='fund'&&r.expires_at).map(r=>Date.parse(r.expires_at)).filter(stamp=>stamp>now),...rows.filter(r=>r.kind==='trial'&&r.source_status==='RECRUITING').map(r=>Date.parse(r.last_checked_at)+7*86400000).filter(stamp=>stamp>now))
  clearTimeout(timer)
  if(rows.length){
-  const next=Math.min(searchDue28,legacyDue,fundingDue42,...rows.map(r=>saved42(r)?Infinity:legacy.has(r)?(r.expires_at?Date.parse(r.expires_at):Infinity):Math.min(Date.parse(r.validUntil),!r.expires_at?Infinity:Date.parse(r.expires_at))))
+  const next=Math.min(searchDue28,legacyDue,fundingDue42,...rows.map(r=>saved42(r)?Infinity:legacy.has(r)?(r.kind==='trial'&&r.expires_at?Date.parse(r.expires_at):Infinity):Math.min(Date.parse(r.validUntil),!r.expires_at?Infinity:Date.parse(r.expires_at))))
   if(Number.isFinite(next))timer=setTimeout(expire,Math.min(2147483647,Math.max(1,next-Date.now()+1)))
  }
 }
