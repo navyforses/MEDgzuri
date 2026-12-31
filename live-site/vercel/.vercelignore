@@ -1,0 +1,17 @@
+api/*
+!api/catalog-client.mjs
+lib/
+db/
+tests/
+grantkit/
+medgzuri-backend/
+*.html
+*.js
+package*.json
+public-site/
+site.mjs
+wrangler.jsonc
+.wrangler/
+*.md
+!gateway/saint-alphonsus-contact.html
+!api/public-catalog.mjs
