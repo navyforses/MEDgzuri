@@ -23,12 +23,15 @@ built from them and is not committed.
 ## How a request is served
 
 1. Vercel receives medgzuri.com and proxies almost everything to `medgzuri-site`.
-2. The page loads `/catalog-v043b.js` and the `/catalog-*-v43` JSON routes from that worker.
+2. The page loads `/catalog-v043b.js`, which Vercel serves through `api/catalog-client.mjs`, and
+   the `/catalog-*-v43` JSON routes from the worker.
 3. The worker reads the primary catalog and trials from `medgzuri-catalog-api` (binding
    `CATALOG`) and verified funding from the Supabase project `cuqzwtzeenynqpitknzz`.
-4. Vercel answers three routes itself: `/catalog.js` (`api/catalog-client.mjs`),
-   `GET /mg-api/catalog` (`api/public-catalog.mjs`) and one Saint Alphonsus permalink.
-   The v043 page does not use the first; the Saint Alphonsus page uses the second.
+4. `api/catalog-client.mjs` fetches the worker's client and adds the social assistance section
+   by text replacement. A replacement that no longer matches is skipped silently, so run
+   `npm test` after any change to the client.
+5. `api/public-catalog.mjs` answers `GET /mg-api/catalog`. With `kind=social` it returns the
+   social assistance programs. One Saint Alphonsus permalink has its own page in `gateway/`.
 
 The primary catalog API probably uses a second Supabase project, not yet identified. Do not
 repoint it or change bindings, RLS or permissions until it is.
@@ -53,6 +56,9 @@ The unmodified v043 release build has SHA-256
 - Do not hide cards automatically after 1 hour, 27 hours or 30 days.
 - User-facing text is in Georgian and English. Never claim funding or international
   eligibility that the source does not confirm.
+- The page policy blocks inline styles and scripts.
+- Never merge `handoff/live-site` into `main`: it replaces the public Supabase key with a marker,
+  which broke the catalog on 31 December 2026.
 - The repository is public: no patient information, internal notes or secret keys.
 - `.vercelignore` decides what Vercel receives. `tests/gateway.cjs` checks the exact list.
 - Keep the branches `handoff/live-site` (the exact captured copy) and
