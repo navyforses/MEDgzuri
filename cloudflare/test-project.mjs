@@ -69,6 +69,19 @@ opened.expires_at='2027-01-01T12:00:00.000Z'
 opened.timezone='Europe/Paris'
 opened.sources.timezone=opened.sources.expires_at=opened.original_url
 const ended={...opened,expires_at:'2026-12-30T12:00:00.000Z'}
+// A primary funding card stays after its deadline. A trial does not.
+const nord=(over={})=>({id:'MG-NR-1',revision:1,source_id:'dir-qa',source_status:'OPEN',original_url:'https://support.example/list',
+ published_at:'2026-12-29T09:00:00Z',last_checked_at:'2026-12-31T10:00:00Z',expires_at:null,
+ original:{title:'Example — Copay',type:'Copay',criteria:'Check availability.',organization:'NORD · RareCare',country:'United States',apply:'https://support.example/form'},
+ ka:{title:'საცდელი — თანაგადახდა',type:'თანაგადახდა',criteria:'გადაამოწმეთ პირობები.'},...over})
+const late=api.adapt(nord({expires_at:'2026-12-31T11:59:59Z'})),early=api.adapt(nord({expires_at:'2026-12-31T12:00:01Z'})),open=api.adapt(nord())
+for(const x of [late,early,open])assert(x&&api.visibleNow(x))
+assert(api.closed42(late)&&!api.accepting(late)&&api.cardRules(late,late.ka)==='განაცხადების მიღება დასრულებულია')
+assert(!api.closed42(early)&&api.accepting(early)&&!api.closed42(open)&&api.accepting(open))
+assert.equal(api.adapt(nord({expires_at:'soon'})),null)
+const study={...nord({id:'NCT00000001',source_id:'ctg',source_status:'RECRUITING'}),original:{...nord().original,type:'INTERVENTIONAL'}}
+assert(api.visibleNow(api.adapt(study)))
+assert.equal(api.adapt({...study,expires_at:'2026-12-31T11:59:59Z'}),null)
 const org={...raw,cardType:'organization',program_id:null}
 let cases=0
 for(const x of [fixture,raw,opened,ended,org]){

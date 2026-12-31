@@ -16,7 +16,7 @@ const checkDigest=(path,expected)=>{
  return digest
 }
 console.log('Node',process.versions.node,'offline, synthetic fixtures only')
-console.log('SITE',checkDigest(sitePath,'0a02c9b5b01d2a8838c578bcbb91a15ad204d21afdb74e134d738153c3f303f7'))
+console.log('SITE',checkDigest(sitePath,'32033cd11a8b2654c5e00618a23b8daa414dd83bfa702d885a9cf2d78c1d2ff6'))
 console.log('API ',checkDigest(apiPath,'63961be65fe81bf7986c484523738f560e14539e16031b3636f591393bdddbc7'))
 
 const origin='https://qa.example'
