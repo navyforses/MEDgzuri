@@ -1,4 +1,5 @@
-api/
+api/*
+!api/catalog-client.mjs
 lib/
 db/
 tests/
