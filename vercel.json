@@ -45,6 +45,14 @@
       "dest": "/api/catalog-client"
     },
     {
+      "src": "^/catalog-v043b\\.js$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "dest": "/api/catalog-client"
+    },
+    {
       "src": "^/mg-api/catalog$",
       "methods": [
         "GET",
