@@ -1,17 +1,10 @@
 {
   "name": "medgzuri",
-  "version": "2.0.0",
-  "description": "MED&გზური — Georgian medical research navigation service",
+  "version": "3.0.0",
+  "description": "MedGzuri: Georgian and English catalog of medical funding and clinical trials",
   "private": true,
   "scripts": {
-    "dev": "vercel dev",
-    "test": "node tests/api.test.js",
-    "lint": "echo 'No linter configured yet'"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.49.1",
-    "busboy": "^1.6.0",
-    "googleapis": "^171.4.0"
+    "test": "node tests/catalog-release.cjs && node tests/catalog-filters.cjs && node tests/dashboard-watch.cjs"
   },
   "engines": {
     "node": ">=18.0.0"
