@@ -33,6 +33,10 @@ built from them and is not committed.
 5. `api/public-catalog.mjs` answers `GET /mg-api/catalog`. With `kind=social` it returns the
    social assistance programs. One Saint Alphonsus permalink has its own page in `gateway/`.
 
+`cloudflare/saved-funds.json` is a public copy of the primary funding cards (31 December 2026),
+built into the release. The worker adds a saved card only when the primary catalog no longer
+returns it. To take a funding card down for good, delete it from this file too and publish.
+
 The primary catalog API probably uses a second Supabase project, not yet identified. Do not
 repoint it or change bindings, RLS or permissions until it is.
 

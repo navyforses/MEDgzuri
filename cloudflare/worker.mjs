@@ -310,12 +310,23 @@ async function remember43(store,head,serialized){
   if(hot43(head))await save('head',JSON.stringify(head),Math.max(1,Math.floor((age43+head.at-Date.now())/1000)))
  }catch{}
 }
+// Public copy of the primary funding cards, from saved-funds.json. The primary database
+// drops a card after its deadline or 72 hours without a check. The copy keeps it on the
+// site. A live card always wins. To take a card down for good, delete it from the file too.
+const savedFunds=[]
+// Three NORD cards carry an assumed end date that the official page does not state.
+const assumedEnd={'MG-NR-131':1,'MG-NR-132':1,'MG-NR-193':1}
+function withSaved(primary){
+ const live=new Set(primary.map(r=>r?.id))
+ return primary.map(r=>assumedEnd[r?.id]&&Date.parse(r.expires_at)===Date.UTC(2027,0,1)?{...r,expires_at:null}:r)
+  .concat(savedFunds.filter(r=>!live.has(r.id)))
+}
 function primary43(url,env){
  return env.CATALOG.fetch(new Request(new URL('/api/catalog',url.origin),{redirect:'manual'})).then(async response=>{
    if(!response.ok)throw Error('Missing primary')
    const a=await response.json()
    if(!Array.isArray(a))throw Error('Missing primary records')
-   return a
+   return withSaved(a)
   })
 }
 async function prefixKey43(first){
@@ -429,8 +440,9 @@ async function route38(request,env,ctx){
       const baseline=await env.CATALOG.fetch(new Request(url,{method:request.method,headers,body:request.body,duplex:'half',redirect:'manual'}));
       if(path!=='/mg-api/catalog'||request.method!=='GET'||headers.has('authorization')||!baseline.ok)return baseline;
       try {
-        const original=await baseline.clone().json();
-        if(!Array.isArray(original))return partial34(baseline);
+        const live=await baseline.clone().json();
+        if(!Array.isArray(live))return partial34(baseline);
+        const original=withSaved(live)
         const pages=await read34()
         const added=combine29(original,pages);
         if(envelope42){
