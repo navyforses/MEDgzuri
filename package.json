@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node cloudflare/build.mjs",
     "test": "npm run build && node cloudflare/check.mjs && node cloudflare/network43.mjs && node cloudflare/test-project.mjs && node cloudflare/test-saved.mjs && node tests/dashboard-watch.cjs && node tests/catalog-client.mjs && node tests/gateway.cjs",
-    "test:ui": "npm run build && python3 -B cloudflare/test-ui.py && python3 -B cloudflare/test-pages.py && python3 -B cloudflare/bench/delayed.py"
+    "test:ui": "npm run build && python3 -B cloudflare/test-ui.py && python3 -B cloudflare/test-home.py && python3 -B cloudflare/test-pages.py && python3 -B cloudflare/bench/delayed.py"
   },
   "engines": {
     "node": ">=22.0.0"

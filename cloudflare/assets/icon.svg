@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#0A1628"/>
-  <rect x="176" y="96" width="40" height="200" rx="20" fill="#5FA8D3"/>
-  <rect x="136" y="136" width="120" height="40" rx="20" fill="#5FA8D3"/>
-  <text x="256" y="410" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="120" fill="#5FA8D3">მგ</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="134 38 452 456"><path fill="#43b0b2" d="M360.3 41.5A153.7 153.7 0 0 1 514 195.2C514 240 496.5 280 463 325L387.8 430C378 443.5 363 464 360.3 490 357.6 464 342.6 443.5 332.8 430L257.6 325C224 280 206.6 240 206.6 195.2A153.7 153.7 0 0 1 360.3 41.5Z"/><path fill="none" stroke="#fff" stroke-width="24" stroke-linejoin="round" d="M206 199.5H312.5L327 168.5 351 257.5 372 94 397.5 221H400L417.5 185.5 429 199.5H515"/></svg>

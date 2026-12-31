@@ -1349,7 +1349,7 @@ try{startWave()}catch{motion.hidden=true}
 $('.search').insertAdjacentHTML('afterbegin',icon('search'))
 $('.search button').innerHTML=icon('arrow-right')
 $('.search').autocomplete='off'
-const language=button($('#label'),'',()=>go(link(kind,current).replace('lang='+lang,'lang='+t('en','ka'))),{id:'lang'})
+const language=button($('#label'),'',()=>go((home?'?lang='+lang:link(kind,current)).replace('lang='+lang,'lang='+t('en','ka'))),{id:'lang'})
 const mark=add($('#label'),'span')
 // The originating listing can move between visits. Reuse its public link, not an index.
 function resultLink39(href){
@@ -1362,7 +1362,7 @@ function resultLink39(href){
 function navigate39(){
  const oldId=current,oldKind=kind
  display()
- const target=oldId&&current===null&&kind===oldKind&&resultLink39(link(kind,oldId))
+ const target=oldId&&!home&&current===null&&kind===oldKind&&resultLink39(link(kind,oldId))
  if(target){
   target.focus({preventScroll:true})
   const reveal=()=>{
@@ -1374,10 +1374,56 @@ function navigate39(){
   // Browser history can restore scroll after the popstate callback.
   requestAnimationFrame(reveal)
  }else{
-  $('h1').focus({preventScroll:true})
+  // Touch screens would open the keyboard over the page.
+  if(home&&matchMedia('(hover:hover) and (pointer:fine)').matches)$('.search input').focus({preventScroll:true})
+  else $('h1').focus({preventScroll:true})
   window.scrollTo(0,0)
  }
 }
+// The front page is only a search box. It fills the same per-section query and
+// filters that the catalogue reads, so nothing typed here reaches the address bar.
+// homeText hands the words to the social assistance section, which the gateway adds.
+let home=false,homeKind='fund',homeText=null
+function homeControls(m,q,expand){
+ const social=homeKind==='social',group=$('#homeKinds'),toggle=$('#homeFilter')
+ const names={fund:t('დაფინანსება','Funding'),trial:t('კლინიკური კვლევები','Clinical trials'),social:t('სოციალური დახმარება','Social assistance')}
+ group.setAttribute('aria-label',t('რას ეძებთ?','What are you looking for?'))
+ for(const b of group.querySelectorAll('[data-kind]')){
+  b.textContent=names[b.dataset.kind];pressed(b,b.dataset.kind===homeKind)
+  if(b.dataset.kind==='social')b.hidden=!$('#social')
+  b.onclick=()=>{
+   const text=q.value
+   homeKind=b.dataset.kind
+   const next=homeKind==='trial'?'trial':'fund'
+   if(models.has(next))models.get(next).query=text
+   display()
+   $('.search input').value=text
+   $('.search input').dispatchEvent(new Event('input'))
+  }
+ }
+ add(filters,'button',t('ძებნა','Search'),{type:'submit',className:'homeGo'})
+ toggle.innerHTML=icon('adjustments-horizontal')
+ toggle.append(t('ფილტრები','Filters'))
+ toggle.hidden=social
+ const sync=()=>{expand();toggle.setAttribute('aria-expanded',String(m.expanded))}
+ toggle.onclick=()=>{m.expanded=!m.expanded;sync()}
+ if(social)m.expanded=false
+ sync()
+ if(social)q.placeholder=q.title=t('ორგანიზაცია, ადგილი ან დახმარება','Organisation, location or support')
+ else q.placeholder=q.title
+ if(m.saved.size)button($('#label'),t('შენახული','Saved')+' '+m.saved.size,()=>{m.only=true;go(link(kind))},{id:'homeSaved'})
+ const submit=e=>{
+  e.preventDefault()
+  m.only=false;m.scope='all'
+  m.expanded=!social&&Object.entries(m.values).some(([k,v])=>k!=='ageUnit'&&v)
+  homeText=social?q.value:null
+  go('?kind='+homeKind+'&lang='+lang)
+ }
+ $('.search').onsubmit=filters.onsubmit=submit
+}
+$('.logo').addEventListener('click',()=>{
+ for(const m of models.values()){m.query='';m.values={};m.only=false;m.expanded=false}
+})
 function go(href){
  history.pushState({},'',location.protocol==='file:'?'#'+href:href)
  navigate39()
@@ -1402,17 +1448,20 @@ function display(){
  const p=new URLSearchParams(location.protocol==='file:'?location.hash.slice(1):location.search)
  lang=p.get('lang')==='en'?'en':'ka'
  document.documentElement.lang=lang
- trial=p.get('kind')==='trial';kind=trial?'trial':'fund'
+ home=!p.has('kind')&&!p.has('id')
+ trial=home?homeKind==='trial':p.get('kind')==='trial';kind=trial?'trial':'fund'
  current=p.has('id')?p.get('id'):null
  const single=current!==null
  if(single&&!p.has('kind')&&rows.find(r=>r.id===current)?.kind==='trial'){trial=true;kind='trial'}
  document.body.classList.toggle('trial',trial)
  document.body.classList.toggle('single',single)
+ document.body.classList.toggle('home',home)
+ $('#homeSaved')?.remove()
  $('#back-list')?.remove()
  main.replaceChildren(...template.cloneNode(true).childNodes)
  results=$('#results');results.replaceChildren();filters=$('#filters')
  $('h1').tabIndex=-1
- $('.logo').setAttribute('href',link('fund'))
+ $('.logo').setAttribute('href','?lang='+lang)
  for(const [k,ico,label] of [['fund','wallet',t('დაფინანსება','Funding')],['trial','microscope',t('კლინიკური კვლევები','Clinical trials')]]){
   const a=$('#'+k);a.textContent=label;a.insertAdjacentHTML('afterbegin',icon(ico))
   a.setAttribute('href',link(k));a.classList.toggle('active',k===kind)
@@ -1446,7 +1495,7 @@ function display(){
  else showList(visible)
  if(!single||!$('#kit textarea:not([readonly])')&&!(selected43?.preview43&&edited38?.key===JSON.stringify([kind,selected43.source_id,selected43.id,selected43.original_url,selected43.revision])))edited38=null
  const [heading39,summary39]=metadata39[lang][kind]
- document.title=(single?$('h1').textContent:heading39)+' · MedGzuri'
+ document.title=home?t('მედგზური · მკურნალობის დაფინანსება და კლინიკური კვლევები','MedGzuri · Funding for treatment and clinical trials'):(single?$('h1').textContent:heading39)+' · MedGzuri'
  document.querySelector('meta[name="description"]').content=summary39
 }
 function showList(section){
@@ -1654,6 +1703,7 @@ function showList(section){
  filters.onreset=()=>{q.value='';m.only=false;setTimeout(()=>{if(filters.isConnected&&current===null)render()})}
  $('.search').onsubmit=filters.onsubmit=e=>{e.preventDefault();render();$('#count').scrollIntoView()}
  render()
+ if(home)homeControls(m,q,expand)
 }
 // Keep thousand groups together without changing text, drafts or search keys.
 function money39(el){

@@ -73,6 +73,8 @@ async function load(url){
  return ms
 }
 for(const p of ['/','/catalog.css','/icon.svg'])await load(p)
+// Earlier builds have no logo files.
+for(const [,p] of assets['/'].body.matchAll(/<img[^>]* src="([^"]+)"/g))await load(p)
 const version=assets['/'].headers['x-medgzuri-site']
 assert.ok(['v042','v043'].includes(version),version)
 const modern=version==='v043'

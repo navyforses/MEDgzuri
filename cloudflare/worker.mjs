@@ -51,7 +51,7 @@ function verifiedCard(r,now=Date.now()){
  } catch {return false}
 }
 
-const files=new Map(['/','/dashboard','/catalog.css','/med.css','/catalog.js','/dashboard.js','/icon.svg'].map(path=>[path,path==='/'?'/index.html':path==='/dashboard'?'/dashboard.html':path]))
+const files=new Map(['/','/dashboard','/catalog.css','/med.css','/catalog.js','/dashboard.js','/icon.svg','/logo.svg','/logo-light.svg'].map(path=>[path,path==='/'?'/index.html':path==='/dashboard'?'/dashboard.html':path]))
 files.set('/privacy','/privacy.html')
 files.set('/privacy-en','/privacy-en.html')
 files.set('/privacy.css','/privacy.css')
@@ -237,6 +237,11 @@ const metadata39={"ka":{"fund":["მკურნალობის დაფი�
 function catalogueHTML39(body,params){
  const language=params.get('lang')==='en'?'en':'ka'
  const section=params.get('kind')==='trial'?'trial':'fund'
+ if(!params.has('kind')&&!params.has('id')){
+  // The front page. The class and title match what catalog.js sets after loading.
+  body=body.replace('<body class="a b">','<body class="a b home">')
+    .replace('<title>მკურნალობის დაფინანსება · MedGzuri</title>',language==='en'?'<title>MedGzuri · Funding for treatment and clinical trials</title>':'<title>მედგზური · მკურნალობის დაფინანსება და კლინიკური კვლევები</title>')
+ }
  if(language==='ka'&&section==='fund')return body
  const [title,summary]=metadata39[language][section]
  return body.replace('<html lang="ka">','<html lang="'+language+'">')
@@ -484,6 +489,7 @@ function protectedResponse(request,response){
  h.set('x-content-type-options','nosniff');
  h.set('cache-control',url.pathname.startsWith('/mg-api/')?'private, no-store':'no-store');
  if(url.pathname==='/catalog-v043b.js'&&response.status===200)h.set('cache-control','public, max-age=300');
+ if(/^\/(?:logo[\w-]*|icon)\.svg$/.test(url.pathname)&&response.status===200)h.set('cache-control','public, max-age=86400');
  h.set('referrer-policy','no-referrer');
  h.set('content-security-policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
  h.set('x-frame-options','DENY');
