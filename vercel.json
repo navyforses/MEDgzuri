@@ -45,6 +45,14 @@
       "dest": "/api/catalog-client"
     },
     {
+      "src": "^/mg-api/catalog$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "dest": "/api/public-catalog"
+    },
+    {
       "src": "^/(.*)$",
       "dest": "https://medgzuri-site.jincharadzeshako.workers.dev/$1"
     }
