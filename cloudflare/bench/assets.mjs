@@ -42,7 +42,7 @@ globalThis.fetch=async (input,params={})=>{
  const start=Number(q.get('offset')),size=Number(q.get('limit'))
  const brief=q.get('select')?.startsWith('id:payload')
  if(q.get('order')!=='payload->>id.asc'||!Number.isInteger(start)||start<0||
-  !(brief&&size===1000||q.get('select')==='payload,catalog28'&&[500,128].includes(size)))return deny()
+  !(brief&&[1,1000].includes(size)||q.get('select')==='payload,catalog28'&&[500,128].includes(size)))return deny()
  calls++
  const page=data.slice(start,start+size)
  const body=brief?page.map(({payload:r,catalog28})=>({id:r.id,revision:String(r.revision),checked:r.last_checked_at,valid:r.validUntil,catalog28})):page
@@ -86,9 +86,10 @@ const cold=assets[feed].body
 let restBytes=0,rest=null
 if(modern){
  assert.equal(JSON.parse(cold).mode,'front')
- rest='/catalog-rest-v43/'+JSON.parse(cold).prefix+'.json'
+ // The client requests the whole list beside the first page.
+ rest='/catalog-full-v43.json'
  await load(rest)
- assert.equal(JSON.parse(assets[rest].body).mode,'tail')
+ assert.equal(JSON.parse(assets[rest].body).mode,'full')
  restBytes=Buffer.byteLength(assets[rest].body)
 }
 const beforeWarm=calls,warmMs=await load(feed)
@@ -106,7 +107,8 @@ if(modern){
  const initial={...JSON.parse(cold),version:JSON.parse(assets[rest].body).version}
  assert.equal(initial.mode,'front')
  assert.equal(initial.records.length,40)
- assert.equal(JSON.parse(assets[rest].body).records.length,n-40)
+ assert.equal(JSON.parse(assets[rest].body).records.length,n)
+ assert.deepEqual(JSON.parse(assets[rest].body).records.slice(0,40),initial.records)
  const route='/catalog-index-v43/'+initial.version+'.json'
  await load(route)
  const same=JSON.parse(assets[route].body)

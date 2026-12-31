@@ -825,17 +825,33 @@ function named33(tokens){
 function index33(r){
  let idx=textIndex33.get(r)
  if(idx)return idx
- const pair=[r.ka,r.en]
- const from=keys=>tokens33(pair.flatMap(x=>keys.map(k=>x?.[k])).join(' '))
+ // Split every field once. Fields are joined by spaces, so no word can span two.
+ const pair=[r.ka,r.en].map(x=>new Map(Object.entries(x||{}).map(([k,v])=>[k,tokens33(v)])))
+ const from=keys=>[...new Set(pair.flatMap(x=>keys.flatMap(k=>x.get(k)||[])))]
  const diagnosis=from(['disease','title','criteria'])
  idx={
-  names:pair.map(x=>tokens33(x?.organization).join(' ')),
-  all:tokens33([...pair.flatMap(x=>Object.values(x||{})),r.id].join(' ')),
+  names:pair.map(x=>(x.get('organization')||[]).join(' ')),
+  all:[...new Set([...pair.flatMap(x=>[...x.values()].flat()),...tokens33(r.id)])],
   type:from(['type','coverage','title']),disease:diagnosis,
   child:diagnosis.some(x=>/^(?:ბავშვ|პედიატრ|არასრულწლოვან|child|pa?ediatric|infant)/.test(x))
  }
  textIndex33.set(r,idx)
  return idx
+}
+// Prepare the word lists in short idle slices once the full list has arrived, so
+// that the first search does not have to. A search that comes sooner builds the rest.
+let warming33=null
+function warm33(records){
+ const batch=warming33=records.filter(r=>r.kind==='fund'&&!textIndex33.has(r))
+ const later=window.requestIdleCallback||(run=>setTimeout(run,30))
+ let i=0
+ const step=()=>{
+  if(batch!==warming33)return
+  const until=performance.now()+8
+  while(i<batch.length&&performance.now()<until)index33(batch[i++])
+  if(i<batch.length)later(step)
+ }
+ later(step)
 }
 // Specific terms still require the actual term on the card. A broad tag
 // (e.g. equipment) alone is insufficient proof for a particular item.
@@ -1879,7 +1895,12 @@ async function indexRequest43(serial){
  const prev=index43
  const params=new URLSearchParams(location.search)
  const front=!prev&&!rows.length&&!params.has('id')&&params.get('kind')!=='trial'&&!complete32
- let data=await get43(prev?'/catalog-index-v43/'+prev.version+'.json':front?'/catalog-quick-v43.json':'/catalog-index-v43.json')
+ // Ask for the first page and the whole list at once. Whichever arrives first is shown.
+ const whole=front?get43('/catalog-full-v43.json'):null
+ whole?.catch(()=>{})
+ const quick=front?get43('/catalog-quick-v43.json'):null
+ let data=await(front?Promise.race([quick.catch(()=>whole),whole.catch(()=>quick)]):
+   get43(prev?'/catalog-index-v43/'+prev.version+'.json':'/catalog-full-v43.json'))
  if(serial!==seq)return null
  if(data.mode==='same'){
   demand43(prev&&data.version===prev.version&&data.base===prev.version&&data.total===prev.records.length&&data.added===prev.added)
@@ -1889,7 +1910,7 @@ async function indexRequest43(serial){
  if(data.mode==='first'||data.mode==='front'){
   const provisional=data.mode==='front'
   demand43(!prev&&(provisional||data.total>40&&data.added>=40)&&data.records.length===40)
-  const first=data.records.map(unpack43)
+  const records43=data.records,first=records43.map(unpack43)
   demand43(first.every(r=>syncId43(r.id)&&verifiedCard(r))&&clean(first).length===40)
   const version=provisional?data.prefix:data.version
   const p=new URLSearchParams(location.search)
@@ -1901,16 +1922,12 @@ async function indexRequest43(serial){
    rows=first;error=false;partial27=false
    display();expire()
   }
-  const next=await get43('/catalog-rest-v43/'+version+'.json')
-  if(provisional&&next.mode==='tail'){
-   demand43(next.prefix===version)
-   return checked43(next,first.concat(next.records.map(unpack43)))
-  }
-  if(!provisional&&next.mode==='rest'){
-   demand43(next.version===version&&next.total===data.total&&next.added===data.added&&next.sourceCount===data.sourceCount)
-   return checked43(next,first.concat(next.records.map(unpack43)))
-  }
-  data=next
+  demand43(whole)
+  data=await whole
+  // Keep the objects already on screen, so that an open action on them survives.
+  const early=new Map(records43.map((raw,i)=>[JSON.stringify(raw),first[i]]))
+  demand43(data.mode==='full'&&Array.isArray(data.records))
+  return checked43(data,data.records.map((raw,i)=>i<40&&early.get(JSON.stringify(raw))||unpack43(raw)))
  }
  demand43(data.mode==='full'&&Array.isArray(data.records))
  return checked43(data,data.records.map(unpack43))
@@ -2017,6 +2034,7 @@ async function refresh(force=false){
  const next=retain36?clean(rows):clean(raw36).sort((a,b)=>Number(b.schemaVersion===3)-Number(a.schemaVersion===3))
  if(force||wasStarting||changedIndex||failed!==error||(incomplete||failed&&rows.length>0)!==partial27||JSON.stringify(next)!==JSON.stringify(rows)){
   rows=next;error=failed;partial27=incomplete||failed&&rows.length>0;syncView30()
+  warm33(rows)
  }
  expire()
 }

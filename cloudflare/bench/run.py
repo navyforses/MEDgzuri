@@ -129,7 +129,7 @@ def bench(browser,width,meta,assets,exercise):
             wait_until(p,'path=>performance.getEntriesByType("resource").some(r=>r.name.includes(path))',arg=meta['rest'])
         stats=p.evaluate('''path=>{
            const feed=performance.getEntriesByType("resource").find(r=>r.name.includes(path));
-           const rest=performance.getEntriesByType("resource").find(r=>r.name.includes("catalog-rest-v43"));
+           const rest=performance.getEntriesByType("resource").find(r=>r.name.includes("catalog-full-v43"));
            return {rows:document.querySelectorAll(".row").length,
             totalAtMs:window.totalTime,
             restResponseMs:rest?.responseEnd||0,
