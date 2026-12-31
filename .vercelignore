@@ -12,3 +12,4 @@ site.mjs
 wrangler.jsonc
 .wrangler/
 *.md
+!gateway/saint-alphonsus-contact.html
