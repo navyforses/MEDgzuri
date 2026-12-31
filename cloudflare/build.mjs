@@ -1,5 +1,6 @@
 // Build the medgzuri-site Worker from worker.mjs and assets/. Nothing is deployed.
 //   node cloudflare/build.mjs            cloudflare/site.mjs, for tests, without the key
+//   node cloudflare/build.mjs --saved    cloudflare/dist/saved.mjs, for tests, with the saved cards
 //   node cloudflare/build.mjs --release  cloudflare/dist/site.mjs, with SUPABASE_PUBLISHABLE_KEY
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 const marker='__HANDOFF_SUPABASE_PUBLISHABLE_KEY__'
@@ -21,11 +22,17 @@ const bundled=Object.fromEntries(assets.map(([path,mime])=>[path,[mime,read('ass
 let source='const bundled = '+JSON.stringify(bundled,null,2)+';\n'+read('worker.mjs')
 if(source.split(marker).length!==2)throw Error('Expected the key marker exactly once')
 let target='site.mjs'
+if(process.argv.includes('--release')||process.argv.includes('--saved')){
+  const slot='const savedFunds=[]\n'
+  if(source.split(slot).length!==2)throw Error('Expected the saved cards slot exactly once')
+  source=source.replace(slot,()=>'const savedFunds='+JSON.stringify(JSON.parse(read('saved-funds.json')))+'\n')
+  mkdirSync(new URL('dist/',import.meta.url),{recursive:true})
+  target='dist/saved.mjs'
+}
 if(process.argv.includes('--release')){
   const key=process.env.SUPABASE_PUBLISHABLE_KEY||''
   if(!/^sb_publishable_[\w-]+$/.test(key))throw Error('Set SUPABASE_PUBLISHABLE_KEY to the publishable key, never a secret key')
   source=source.replace(marker,()=>key)
-  mkdirSync(new URL('dist/',import.meta.url),{recursive:true})
   target='dist/site.mjs'
 }
 writeFileSync(new URL(target,import.meta.url),source)
