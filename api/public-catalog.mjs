@@ -16,6 +16,19 @@ async function readPrograms() {
   }
 }
 export default async function catalog(req,res) {
+  if (new URL(req.url,'https://medgzuri.com').searchParams.get('kind')==='social') {
+    try {
+      const result = await fetch(new URL('medgzuri_social_programs',programs), {
+        headers:{apikey:publishableKey},redirect:'error',signal:AbortSignal.timeout(12000)
+      })
+      if(!result.ok) throw Error()
+      const entries=await result.json()
+      if(!Array.isArray(entries)||entries.some(e=>!/^MG-SOC-[a-f0-9]{32}$/.test(e.id))) throw Error()
+      res.setHeader('Cache-Control','public, max-age=0, s-maxage=30')
+      res.setHeader('X-Content-Type-Options','nosniff')
+      return res.status(200).json(entries)
+    } catch { return res.status(503).json({error:'Social programmes temporarily unavailable'}) }
+  }
   const [base, current] = await Promise.all([
     fetch('https://medgzuri-site.jincharadzeshako.workers.dev/mg-api/catalog',{redirect:'error'}).then(r=>r.ok?r.json():null).catch(()=>null),
     readPrograms().catch(()=>null)
