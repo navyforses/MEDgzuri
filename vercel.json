@@ -1,6 +1,9 @@
 {
   "version": 2,
-  "alias": ["medgzuri.com", "www.medgzuri.com"],
+  "alias": [
+    "medgzuri.com",
+    "www.medgzuri.com"
+  ],
   "framework": null,
   "ignoreCommand": "if [ \"$VERCEL_GIT_COMMIT_REF\" = main ]; then exit 1; fi; exit 0",
   "installCommand": "",
@@ -32,6 +35,14 @@
         }
       ],
       "dest": "/saint-alphonsus-contact.html"
+    },
+    {
+      "src": "^/catalog\\.js$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "dest": "/api/catalog-client"
     },
     {
       "src": "^/(.*)$",
