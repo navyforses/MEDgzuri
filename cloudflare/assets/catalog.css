@@ -551,9 +551,9 @@ footer a.privacy38 { margin-inline-end:18px; font-size:14px }
 }
 
 /* The logo is one picture at every size. */
-body.a .logo img{display:block;width:auto;height:29px;max-width:100%;object-fit:contain}
-@media(max-width:740px){body.a .logo img{height:22px}}
-@media(max-width:380px){body.a .logo img{height:19px}}
+body.a .logo img{display:block;width:auto;height:34px;max-width:100%;object-fit:contain}
+@media(max-width:740px){body.a .logo img{height:26px}}
+@media(max-width:380px){body.a .logo img{height:22px}}
 /* The front page: the logo, the search box and the section and filter buttons. */
 .home44,.home #silk,.home #motion,.home>header,.home #scope24,.home .line,.home #results,.home #help,.home footer a[href="/dashboard"]{display:none!important}
 @media screen{
@@ -566,8 +566,8 @@ body.a .logo img{display:block;width:auto;height:29px;max-width:100%;object-fit:
  body.home #homeSaved{order:-1;font-size:.875rem;color:var(--sub);min-height:44px}
  body.home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .home div.home44{display:flex!important}
- .home #homeLogo{display:block!important;width:min(540px,100%);height:auto}
- body.home.a .search{width:min(620px,100%);height:58px;margin-top:36px;border:1px solid var(--line);border-radius:29px;padding:0 7px 0 20px;background:#fff;box-shadow:0 1px 5px #44526a1c}
+ .home #homeLogo{display:block!important;width:min(550px,100%);height:auto}
+ body.home.a .search{width:min(620px,100%);height:58px;margin-top:32px;border:1px solid var(--line);border-radius:29px;padding:0 7px 0 20px;background:#fff;box-shadow:0 1px 5px #44526a1c}
  body.home.a .search:focus-within{border-color:#0a626a;box-shadow:0 2px 12px #44526a30}
  body.home.a .search input{font-size:1rem;outline:0}
  body.home.a .search button{width:44px;min-width:44px;min-height:44px;border-radius:50%;background:#0a626a}
