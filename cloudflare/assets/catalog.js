@@ -1487,7 +1487,7 @@ function display(){
   add($('#help'),'p','Check the official criteria and language requirements. Submit documents directly through the organisation’s secure channel. Do not upload medical files here. The catalogue is free. Optional administrative services are not currently available.')
   $('footer').replaceChildren()
   add($('footer'),'a','Privacy ↗',{href:'/privacy-en',className:'privacy38',target:'_blank',rel:'noopener noreferrer',ariaLabel:'Privacy (opens in a new tab)'})
-  add($('footer'),'a','Facebook ↗',{href:'https://www.facebook.com/__PAGE__',className:'fb',target:'_blank',rel:'noopener noreferrer',ariaLabel:'MedGzuri on Facebook (opens in a new tab)'})
+  add($('footer'),'a','Facebook ↗',{href:'https://www.facebook.com/61587738421431',className:'fb',target:'_blank',rel:'noopener noreferrer',ariaLabel:'MedGzuri on Facebook (opens in a new tab)'})
   add($('footer'),'p','MedGzuri provides information only. Funding and enrolment are not guaranteed. We do not provide medical advice.')
  }
  if(lang==='en')add($('footer'),'a','Dashboard ↗',{href:'/dashboard'})
