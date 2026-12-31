@@ -6,7 +6,7 @@ Claude-ისთვის · 2026-12-31
 
 ## საიდან გააგრძელო
 
-[არქივის აღწერა](README.md) ასახავს ადრინდელ მდგომარეობას. არქივის ასლი არ განათავსო და არ გააერთიანო მთავარ განშტოებაში. შეადარე მოქმედი main და ქვემოთ მოცემული სამი ცვლილება.
+[არქივის აღწერა](https://github.com/navyforses/MEDgzuri/blob/handoff/live-site/live-site/README.md) ასახავს ადრინდელ მდგომარეობას. არქივის ასლი არ განათავსო და არ გააერთიანო მთავარ განშტოებაში. შეადარე მოქმედი main და ქვემოთ მოცემული სამი ცვლილება.
 
 - [სოციალური კატალოგის ცალკე მოთხოვნა](https://github.com/navyforses/MEDgzuri/commit/a5b734223602540f934915d7853dd65874c21205) — api/public-catalog.mjs
 - [ორენოვანი მენიუ, ძიება და ფილტრები](https://github.com/navyforses/MEDgzuri/commit/110f244fea3e90abf7d832c848a99a700493b2d2) — api/catalog-client.mjs
