@@ -1469,6 +1469,8 @@ function display(){
  }
  language.textContent=t('EN','ქართული');language.ariaLabel=t('Switch to English','ქართულად')
  mark.textContent=demo?t('დემო · გამოგონილი მონაცემები','Demo · fictional data'):''
+ $('#ask span').textContent=t('მიმართე მედგზურს','Message MedGzuri')
+ $('#ask').ariaLabel=t('მიმართე მედგზურს მხარდაჭერისთვის Messenger-ში (იხსნება ახალ ჩანართში)','Message MedGzuri for support on Messenger (opens in a new tab)')
  $('#a').ariaLabel=$('#a').title=t('სია','List')
  $('#b').ariaLabel=$('#b').title=t('ბარათები','Cards')
  $('#saved').ariaLabel=t('შენახულები','Saved')
@@ -1485,6 +1487,7 @@ function display(){
   add($('#help'),'p','Check the official criteria and language requirements. Submit documents directly through the organisation’s secure channel. Do not upload medical files here. The catalogue is free. Optional administrative services are not currently available.')
   $('footer').replaceChildren()
   add($('footer'),'a','Privacy ↗',{href:'/privacy-en',className:'privacy38',target:'_blank',rel:'noopener noreferrer',ariaLabel:'Privacy (opens in a new tab)'})
+  add($('footer'),'a','Facebook ↗',{href:'https://www.facebook.com/61587738421431',className:'fb',target:'_blank',rel:'noopener noreferrer',ariaLabel:'MedGzuri on Facebook (opens in a new tab)'})
   add($('footer'),'p','MedGzuri provides information only. Funding and enrolment are not guaranteed. We do not provide medical advice.')
  }
  if(lang==='en')add($('footer'),'a','Dashboard ↗',{href:'/dashboard'})
