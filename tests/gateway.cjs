@@ -7,6 +7,8 @@ const ignored=new Set(git('-i','--exclude-from=.vercelignore'))
 const uploaded=git('--exclude-standard').filter(f=>fs.existsSync(f)&&!ignored.has(f)).sort()
 assert.deepEqual(uploaded,['.gitignore','.vercelignore','api/catalog-client.mjs','api/public-catalog.mjs',
   'gateway/saint-alphonsus-contact.html','gateway/status.txt','vercel.json'])
+// A merge of handoff/live-site once replaced the public key with its marker and broke the catalog.
+assert.match(fs.readFileSync('api/public-catalog.mjs','utf8'),/const publishableKey = 'sb_publishable_[\w-]+'/)
 const config=JSON.parse(fs.readFileSync('vercel.json','utf8'))
 assert.equal(config.outputDirectory,'gateway')
 for(const route of config.routes){
