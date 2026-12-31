@@ -9,6 +9,22 @@ export default async function catalogClient(req, res) {
     .replace("c.kind==='form' && safeSource(c.value)", "(c.kind==='form'||(c.kind==='page'&&c.source===c.value)) && safeSource(c.value)")
     .replace("r.contact.kind==='form'&&r.contact.value===o.apply", "['form','page'].includes(r.contact.kind)&&r.contact.value===o.apply")
     .replace("c.kind==='form'?t('საკონტაქტო ფორმა'", "c.kind==='page'?t('საკონტაქტო გვერდი','Contact page'):c.kind==='form'?t('საკონტაქტო ფორმა'")
+    .replace("function verifiedCard(r,", `function sourceOnly(r){
+  return r.schemaVersion===3 && r.kind==='fund' && r.cardType==='program' &&
+    r.source_status==='CONTACT' && r.contactUnavailable===true && r.contact==null &&
+    safeSource(r.original_url) && r.sources?.['original.contact']==null &&
+    [r.original,r.ka,r.en].every(x=>x && x.contact==null)
+}
+function verifiedCard(r,`)
+    .replace("validContact(r.contact)&&src['original.contact']===r.contact.source&&", "(sourceOnly(r)||(validContact(r.contact)&&src['original.contact']===r.contact.source))&&")
+    .replace("['form','page'].includes(r.contact.kind)", "['form','page'].includes(r.contact?.kind)")
+    .replace("function channel(root,r){", `function channel(root,r){
+ if(sourceOnly(r)){
+   const wrap=add(root,'div','',{className:'contact24'})
+   add(wrap,'p',t('საკონტაქტო ინფორმაცია ორგანიზაციასთან დასაზუსტებელია.','Contact details need to be confirmed with the organisation.'))
+   add(wrap,'a',t('პროგრამის წყარო ↗','Programme source ↗'),{href:r.original_url,rel:'noreferrer noopener',className:'proof24'})
+   return
+ }`)
   res.setHeader('Content-Type','application/javascript; charset=utf-8')
   res.setHeader('Cache-Control','public, max-age=60, s-maxage=120')
   res.setHeader('X-Content-Type-Options','nosniff')
