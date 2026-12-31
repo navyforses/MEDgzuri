@@ -16,7 +16,7 @@ const checkDigest=(path,expected)=>{
  return digest
 }
 console.log('Node',process.versions.node,'offline, synthetic fixtures only')
-console.log('SITE',checkDigest(sitePath,'69ecf0c680f0b7318862f400e280f5d3aff4e53b5040cca35957b5f40408cf4b'))
+console.log('SITE',checkDigest(sitePath,'0a02c9b5b01d2a8838c578bcbb91a15ad204d21afdb74e134d738153c3f303f7'))
 console.log('API ',checkDigest(apiPath,'63961be65fe81bf7986c484523738f560e14539e16031b3636f591393bdddbc7'))
 
 const origin='https://qa.example'
@@ -42,7 +42,7 @@ async function mock(input,params={}){
  const query=u.searchParams,offset=Number(query.get('offset')),limit=Number(query.get('limit'))
  const brief=query.get('select')?.startsWith('id:payload')
  if(query.get('order')!=='payload->>id.asc'||!Number.isInteger(offset)||offset<0||
-  !(brief&&limit===1000||query.get('select')==='payload,catalog28'&&limit===500))return refuse()
+  !(brief&&[1,1000].includes(limit)||query.get('select')==='payload,catalog28'&&limit===500))return refuse()
  current.pages++
  if(current.fault==='outage')throw Error('offline outage fixture')
  const total=current.more.length, page=current.more.slice(offset,offset+limit)
@@ -231,11 +231,11 @@ async function run(){
  const shared={...other,original_url:b.original_url}
  await test('shared URL without route proof',{more:[pair(b),pair(shared)],added:1})
  await test('shared URL with two independently attested routes',{more:[pair(b,proof(b)),pair(shared,proof(shared))],added:2})
- await test('supplement duplicate ID invalidates snapshot',{rows:[a],more:[pair(b),pair(b)],fault:'duplicate',pages:1})
+ await test('supplement duplicate ID invalidates snapshot',{rows:[a],more:[pair(b),pair(b)],fault:'duplicate',pages:2})
  for(const fault of ['outage','range','changed','baseline']){
   await test(fault+' never receives a successful sync stamp',{rows:[a],more:[pair(b)],fault})
  }
- await test('500-row boundary and three phases',{rows:[a],more:Array.from({length:501},(_,i)=>pair(supplement(i+1))),added:501,pages:4})
+ await test('500-row boundary, early count and confirmation',{rows:[a],more:Array.from({length:501},(_,i)=>pair(supplement(i+1))),added:501,pages:4})
 
  const expanded=true
  for(const [hours,accepted] of [[1,true],[27,true],[28,expanded],[720,expanded],[721,false]]){
@@ -299,7 +299,7 @@ async function run(){
    assert.equal(display([card]).length,0,label)
  }
  const many=Array.from({length:1040},(_,i)=>pair(retained(i+1)))
- await test('large retained set with two manifests and three pages',{more:many,added:1040,pages:7})
+ await test('large retained set with an early count, three pages and a confirmation',{more:many,added:1040,pages:6})
  const realistic=Array.from({length:911},(_,i)=>{
    const card=retained(i+1)
    card.ka.coverage='სატესტო დაფინანსება. '.repeat(30)

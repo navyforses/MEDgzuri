@@ -8,6 +8,7 @@ const start='/catalog-index-v43.json',origin='https://qa.example'
 const index=v=>'/catalog-index-v43/'+v+'.json'
 const rest=v=>'/catalog-rest-v43/'+v+'.json'
 const id=n=>'MG-SYNC-'+n.toString(16).padStart(32,'0')
+const whole='/catalog-full-v43.json'
 const item=n=>'/catalog-item-v43/'+id(n)+'.json'
 const ids=rows=>rows.map(r=>r.id)
 const stamp=Date.parse('2026-12-31T12:00:00Z')
@@ -112,7 +113,7 @@ try{
  globalThis.caches={default:memory}
  await cold()
  const unknown='0'.repeat(64)
- for(const path of [start,item(1),index(unknown),rest(unknown)]){
+ for(const path of [start,whole,item(1),index(unknown),rest(unknown)]){
   await ask(path,404,{headers:{authorization:''}})
   await ask(path,404,{method:'HEAD'})
   await ask(path,404,{method:'POST',headers:{origin}})
@@ -255,6 +256,47 @@ try{
  const mixedRest=await ask(rest(mixed.prefix),'tail')
  assert.equal(mixedRest.total,68)
  ok('Forty eligible cards even when every second record in the first 128 fails the contact check')
+ now+=61000
+ // Large enough for four full pages and two compact ones.
+ funds=Array.from({length:1770},(_,i)=>make(i+1))
+ primary=[trial]
+ const trace=[]
+ globalThis.fetch=async(input,opts)=>{
+  const q=new URL(input).searchParams
+  const kind=q.get('select').startsWith('id:')?(q.get('limit')==='1'?'count':'confirm'):'full'
+  trace.push('start '+kind)
+  await new Promise(done=>setTimeout(done,kind==='full'?20*(4-q.get('offset')/500):1))
+  const answer=await mock(input,opts)
+  trace.push('end '+kind)
+  return answer
+ }
+ const [early,all]=await Promise.all([ask(quick,'front'),ask(whole,'full')])
+ assert.deepEqual(all.records.slice(0,40),early.records)
+ assert.deepEqual(ids(all.records),[...ids(funds),trial.id])
+ // The quick page and the opening page are full reads too: five in total.
+ assert.equal(trace.filter(x=>x==='start full').length,5)
+ assert.ok(trace.indexOf('start confirm')>trace.lastIndexOf('end full'),trace.join())
+ assert.deepEqual(await ask(whole,'full'),all)
+ assert.deepEqual([...(await ask(start,'first')).records,...(await ask(rest(all.version),'rest')).records],all.records)
+ ok('Whole list beside the first page: 1771 records in order, confirmed only after every page arrived')
+ // An edit, a withdrawal or an addition during the reads must never be served.
+ for(const change of [()=>{funds[1200]=make(1201,2)},()=>funds.splice(1200,1),()=>funds.push(make(1771)),
+   ()=>{funds.splice(1200,1);funds.push(make(1772))}]){
+  now+=61000
+  const steady=funds.slice(),kept=writes
+  let done=false
+  globalThis.fetch=async(input,opts)=>{
+   const q=new URL(input).searchParams
+   if(!done&&q.get('select').startsWith('id:')&&q.get('limit')!=='1'){done=true;change()}
+   return mock(input,opts)
+  }
+  await ask(whole,503)
+  assert.ok(done)
+  assert.equal(writes,kept)
+  funds=steady
+ }
+ ok('Edit, withdrawal, addition and replacement during the reads are all refused')
+ globalThis.fetch=mock
  console.log('PASS',count,'v043 network cases, synthetic data only')
 }finally{
  Date.now=originalNow

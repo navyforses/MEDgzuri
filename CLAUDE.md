@@ -40,6 +40,8 @@ repoint it or change bindings, RLS or permissions until it is.
 
 - `npm test`: Node 22+, no dependencies. Offline, with synthetic data.
 - `npm run test:ui`: also needs Python Playwright and `CHROMIUM` set to a browser binary.
+- `node cloudflare/bench/load.mjs before.mjs after.mjs`: first-visit timings for two builds, with
+  the same generated data and simulated upstream delays. Needs Playwright for Node.
 - `npm run build -- --release`: writes `cloudflare/dist/site.mjs` with the key taken from the
   environment variable `SUPABASE_PUBLISHABLE_KEY`. It does not deploy.
 

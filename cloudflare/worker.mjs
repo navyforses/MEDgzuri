@@ -191,37 +191,37 @@ async function read34(prefix43=false) {
   }
   return part
  }
- const manifest=[], result=[]
- async function phase(which){
-   const fields=which===1?full:brief
-   let previous='',cursor=0
-   function consume(rows){
-     for(const r of rows){
-       const tuple=signature(r,which===1)
-       ensure(tuple[0]>previous)
-       previous=tuple[0]
-       if(which===0)manifest.push(tuple)
-       else ensure(tuple.every((v,k)=>v===manifest[cursor][k]))
-       if(which===1)result.push(r)
-       cursor++
-     }
+ // Read every full page, then read the compact view of the whole list again and
+ // compare. The second read starts only after the last full page has arrived, so
+ // a match confirms the ID, revision and dates of every row at that later moment.
+ // An earlier compact read would add a round trip without confirming anything more.
+ async function pages(fields,size,known=[]){
+   const starts=[],parts=[...known]
+   // An empty catalogue is confirmed too.
+   for(let i=known.length*size;i===0||i<count;i+=size)starts.push(i)
+   // The Worker may hold six connections. Leave room for the primary catalogue.
+   const lane=async()=>{
+    while(starts.length){
+     const start=starts.shift()
+     parts[start/size]=await page(fields,start,size)
+    }
    }
-   // The smaller projection fits in 1000 rows. The first page establishes
-   // the exact count. Later phases can fetch page zero and its neighbours
-   // together, after the preceding phase has finished completely.
-   const size=which===1?500:1000
-   if(count===null||count===0)consume(await page(fields,0,size))
-   while(cursor<count){
-     const requests=[]
-     for(let i=cursor;i<count&&requests.length<3;i+=size)
-       requests.push(page(fields,i,size))
-     for(const batch of await Promise.all(requests))consume(batch)
-   }
-   ensure(cursor===count&&Date.now()-started<=budget)
+   await Promise.all([lane(),lane(),lane(),lane()])
+   const rows=(await Promise.all(parts)).flat()
+   ensure(rows.length===count)
+   return rows
  }
- await phase(0)
- await phase(1)
- await phase(2)
+ // The one-row read returns the exact count early, so the other pages need not
+ // wait for the first large one.
+ const opening=page(full,0,500)
+ opening.catch(()=>{})
+ await page(brief,0,1)
+ const result=await pages(full,500,[opening])
+ const seen=result.map(r=>signature(r,true))
+ ensure(seen.every((tuple,i)=>!i||tuple[0]>seen[i-1][0]))
+ const confirm=await pages(brief,1000)
+ ensure(confirm.every((r,i)=>signature(r,false).every((v,k)=>v===seen[i][k])))
+ ensure(Date.now()-started<=budget)
  return result
 }
 function partial34(baseline){
@@ -364,7 +364,9 @@ async function public43(request,env,ctx){
  const prior=/^\/catalog-(index|rest)-v43\/([a-f0-9]{64})\.json$/.exec(path)
  const quick=path==='/catalog-quick-v43.json'
  const start=quick||path==='/catalog-index-v43.json'
- if(!item&&!start&&!prior)return gone()
+ // Requested together with the quick page, so it cannot depend on that answer.
+ const whole=path==='/catalog-full-v43.json'
+ if(!item&&!start&&!whole&&!prior)return gone()
  const store=storage43(env,url)
  if(quick){
   const fresh=recent43?.origin===url.origin&&hot43(recent43.head)?recent43.head:await read43(store,'head')
@@ -409,7 +411,7 @@ async function public43(request,env,ctx){
 
 async function route38(request,env,ctx){
  const url=new URL(request.url)
- if(/^\/catalog-(?:quick|index|rest|item)-v43[./]/.test(url.pathname))return public43(request,env,ctx)
+ if(/^\/catalog-(?:quick|full|index|rest|item)-v43[./]/.test(url.pathname))return public43(request,env,ctx)
  const verifiedFeed42=url.pathname==='/verified-funds-v3.json'
  if(verifiedFeed42&&(request.method!=='GET'||request.headers.has('authorization')))return gone()
  const path=verifiedFeed42?'/mg-api/catalog':url.pathname
