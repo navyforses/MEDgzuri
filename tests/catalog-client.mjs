@@ -14,6 +14,7 @@ assert.equal(status,200)
 for(const part of ['async function socialView(){',"function display(){\n socialAbort?.abort()","if(p.get('kind')==='social')",
   "if(kind==='social'){edited38=null","function syncView30(){if(kind==='social')return;","get('kind')==='social')display()",'function sourceOnly(r){'])
   assert.equal(client.split(part).length,2,part)
+assert.match(client,/\.soc57\{display:block;/,'Every section is a flex row by default')
 assert.doesNotMatch(client,/['"]style['"],`/,'Inline style elements are blocked by the page policy')
 const dir=mkdtempSync(join(tmpdir(),'mg-client-'))
 try{
