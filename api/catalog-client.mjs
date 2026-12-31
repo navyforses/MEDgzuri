@@ -36,6 +36,8 @@ function verifiedCard(r,`)
  const single=current!==null`)
     .replace("const visible=rows.filter(r=>visibleNow(r)&&r[lang]&&r.kind===kind)",`if(kind==='social'){edited38=null;socialAbort=new AbortController();socialView();return}
  const visible=rows.filter(r=>visibleNow(r)&&r[lang]&&r.kind===kind)`)
+    // Words typed on the front page, in clients that have one.
+    .replace("search.oninput=null;search.value=socialState.q","search.oninput=null;if(typeof homeText==='string'){socialState.q=homeText;socialState.cat=0;homeText=null}search.value=socialState.q")
     .replace('function syncView30(){',"function syncView30(){if(kind==='social')return;")
     .replace(/refresh\(true\)\s*$/,"if(new URLSearchParams(location.search).get('kind')==='social')display();\nrefresh(true)\n")
   res.setHeader('Content-Type','application/javascript; charset=utf-8')

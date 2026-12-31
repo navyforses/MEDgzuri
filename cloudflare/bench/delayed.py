@@ -25,7 +25,7 @@ async def test(b,case):
     await p.route('**/*',route)
     p.on('pageerror',lambda e: errors.append(str(e)))
     await p.add_init_script("Date.now=()=>Date.parse('2026-12-31T12:00:00Z')")
-    await p.goto('https://qa.test/')
+    await p.goto('https://qa.test/?kind=fund')
     L=p.locator
     await L('.row').nth(39).wait_for()
     assert await L('.row').count()==40
