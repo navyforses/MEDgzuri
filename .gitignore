@@ -9,3 +9,8 @@ secrets/
 
 .wrangler/
 .dev.vars*
+
+# Built from cloudflare/worker.mjs and cloudflare/assets/
+cloudflare/site.mjs
+cloudflare/dist/
+__pycache__/

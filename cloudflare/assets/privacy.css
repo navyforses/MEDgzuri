@@ -1,0 +1,60 @@
+:root {
+  color-scheme:light;
+  --ink:#102740; --sub:#405770; --line:#cfdae4;
+  --green:#006646; --blue:#1749ac; --paper:#f5f8fa;
+}
+* {box-sizing:border-box}
+body {
+  margin:0; color:var(--ink); background:var(--paper);
+  font:1rem/1.65 'Noto Sans Georgian',Arial,sans-serif;
+  overflow-wrap:anywhere;
+}
+header, main, footer {width:min(66rem,92%); margin-inline:auto}
+header, footer, nav, .brand {
+  display:flex; flex-wrap:wrap; align-items:center;
+  gap:.35rem 1.15rem; justify-content:space-between;
+}
+header, footer {padding-block:1rem; border-block-end:1px solid var(--line)}
+footer {border-block:1px solid var(--line) 0; margin-bottom:1.75rem}
+.brand {gap:.6rem; color:var(--ink); font-size:1.28rem; font-weight:700; text-decoration:none}
+.brand svg {width:2rem; height:2rem}
+a {
+  color:var(--blue); text-underline-offset:.2em;
+  min-height:44px; display:inline-flex; align-items:center;
+}
+a:hover {text-decoration-thickness:2px}
+:focus-visible {outline:3px solid var(--blue); outline-offset:3px}
+nav {justify-content:start}
+.fund, .brand svg {color:var(--green)}
+.top {padding-block:clamp(1.7rem,5vw,3.8rem) 2rem; max-width:52rem}
+h1,h2,p {margin:0}
+h1 {font-size:clamp(1.6rem,4vw,2.65rem); line-height:1.36; letter-spacing:-.02em}
+.top p {margin-top:.92rem; color:var(--sub); font-size:1.08rem; max-width:63ch}
+.notice {
+  font-weight:600; padding:.9rem 1.3rem; background:#e2f5ef;
+  color:#074d3b; border-inline-start:.26rem solid var(--green);
+}
+section {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr);
+  gap:.5rem 2rem; padding-block:clamp(1.25rem,3vw,2rem);
+}
+section+section {border-block-start:1px solid var(--line)}
+h2 {font-size:1.13rem; line-height:1.54}
+section p {color:var(--sub); max-width:69ch}
+section p+p {margin-top:.72rem}
+time {font-variant-numeric:tabular-nums; color:var(--sub); font-size:.9rem}
+@media (max-width:48rem) {
+  header,main,footer {width:calc(100% - 2rem)}
+  section {grid-template-columns:1fr}
+  nav {width:100%; gap:0 1.15rem; font-size:.93rem}
+  header {padding-block:.65rem}
+  .top {padding-block:1.7rem 1.25rem}
+  .notice {padding:.76rem .94rem}
+}
+@media (forced-colors:active) {a:focus-visible {outline-color:Highlight}}
+@media print {
+  body {background:white;font-size:10pt}
+  nav,footer a,header>a[hreflang] {display:none}
+  .top,section {padding-block:.6rem}
+  section {break-inside:avoid}
+}
