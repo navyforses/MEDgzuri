@@ -54,7 +54,7 @@ The unmodified v043 release build has SHA-256
 
 ## Rules
 
-- Deploying to Cloudflare, merging to `main` and changing Supabase need the owner's approval.
+- Deploying to Cloudflare and changing Supabase need the owner's approval.
   Compare the active version in Cloudflare first: it may have been edited in the dashboard.
 - There is no production Wrangler config here. The three workers use compatibility date
   `2026-01-15`; `medgzuri-catalog-api` also uses `nodejs_compat`.
