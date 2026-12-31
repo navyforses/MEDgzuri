@@ -5,7 +5,7 @@ button,.btn{font-weight:600;display:inline-flex;align-items:center;justify-conte
 .primary{background:var(--accent);color:#fff;border-color:transparent}.primary:hover{color:#fff;background:#005f59}
 :focus-visible{outline:3px solid #68c9ce;outline-offset:3px}[hidden]{display:none!important}
 h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,2.1vw,32px);line-height:1.35;letter-spacing:-.7px}h2{font-size:18px}h3{font-size:16px}small,.muted{color:var(--sub);font-size:13px}p{margin:9px 0}
-.brand{font-family:"Segoe UI",sans-serif;font-size:25px;display:inline-flex;align-items:center;gap:10px;letter-spacing:-1px;font-weight:750;color:inherit}.brand:hover{text-decoration:none}.brand img{display:block;height:36px;width:auto}aside .brand img{height:29px}
+.brand{font-family:"Segoe UI",sans-serif;font-size:25px;display:inline-flex;align-items:center;gap:10px;letter-spacing:-1px;font-weight:750;color:inherit}.brand:hover{text-decoration:none}.brand img{display:block;height:25px;width:auto}aside .brand img{height:19px}
 .shell{display:grid;grid-template-columns:235px minmax(0,1fr);min-height:100vh}
 aside{background:#102f3e;color:white;display:flex;flex-direction:column;padding:30px 16px;position:sticky;top:0;height:100vh}aside .brand{margin:0 12px 45px}
 aside nav,.foot{display:grid;gap:8px}.foot{margin-top:auto;border-top:1px solid #ffffff24;padding-top:16px}

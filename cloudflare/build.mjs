@@ -15,7 +15,6 @@ const assets=[
   ["/index.html","text/html; charset=utf-8"],
   ["/icon.svg","image/svg+xml; charset=utf-8"],
   ["/logo.svg","image/svg+xml; charset=utf-8"],
-  ["/logo-small.svg","image/svg+xml; charset=utf-8"],
   ["/logo-light.svg","image/svg+xml; charset=utf-8"],
   ["/privacy.html","text/html; charset=utf-8"],
   ["/privacy-en.html","text/html; charset=utf-8"],

@@ -17,7 +17,7 @@ header, footer, nav, .brand {
 header, footer {padding-block:1rem; border-block-end:1px solid var(--line)}
 footer {border-block:1px solid var(--line) 0; margin-bottom:1.75rem}
 .brand {gap:.6rem; color:var(--ink); font-size:1.28rem; font-weight:700; text-decoration:none}
-.brand img {height:2.4rem; width:auto}
+.brand img {height:1.6rem; width:auto}
 a {
   color:var(--blue); text-underline-offset:.2em;
   min-height:44px; display:inline-flex; align-items:center;

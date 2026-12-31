@@ -51,7 +51,7 @@ function verifiedCard(r,now=Date.now()){
  } catch {return false}
 }
 
-const files=new Map(['/','/dashboard','/catalog.css','/med.css','/catalog.js','/dashboard.js','/icon.svg','/logo.svg','/logo-small.svg','/logo-light.svg'].map(path=>[path,path==='/'?'/index.html':path==='/dashboard'?'/dashboard.html':path]))
+const files=new Map(['/','/dashboard','/catalog.css','/med.css','/catalog.js','/dashboard.js','/icon.svg','/logo.svg','/logo-light.svg'].map(path=>[path,path==='/'?'/index.html':path==='/dashboard'?'/dashboard.html':path]))
 files.set('/privacy','/privacy.html')
 files.set('/privacy-en','/privacy-en.html')
 files.set('/privacy.css','/privacy.css')

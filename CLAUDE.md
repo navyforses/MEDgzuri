@@ -17,8 +17,8 @@ section describes 30 December 2026 (v030), and this file is newer.
 | `vercel.json`, `api/`, `gateway/` | Domain gateway | Vercel, automatically on every push to `main` |
 | `db/` | Earlier database schema. It cannot restore today's database | nobody |
 
-The logo is in `cloudflare/assets/`: `logo.svg` (front page), `logo-small.svg` (headers),
-`logo-light.svg` (dark background) and `icon.svg`.
+The logo is in `cloudflare/assets/`: `logo.svg` (every page), `logo-light.svg`
+(dark background) and `icon.svg`.
 
 Edit the site in `cloudflare/assets/` and `cloudflare/worker.mjs`. `cloudflare/site.mjs` is
 built from them and is not committed.
