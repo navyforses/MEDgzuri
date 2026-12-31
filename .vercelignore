@@ -1,14 +1,11 @@
 api/*
 !api/catalog-client.mjs
-lib/
 db/
+cloudflare/
 tests/
-grantkit/
-medgzuri-backend/
 *.html
 *.js
 package*.json
-public-site/
 site.mjs
 wrangler.jsonc
 .wrangler/

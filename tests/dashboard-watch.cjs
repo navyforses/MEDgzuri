@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
-const ctx={document:{querySelector:()=>({})}}
-const code=fs.readFileSync('public-site/dashboard.js','utf8')
+const ctx={document:{querySelector:()=>({}),addEventListener(){}},window:{addEventListener(){}},performance}
+const code=fs.readFileSync('cloudflare/assets/dashboard.js','utf8')
 vm.runInNewContext(code.slice(0,code.indexOf("$('#refresh').onclick")),ctx)
 const slots=Array.from({length:72},(_,i)=>ctx.slotTime(i))
 assert.equal(new Set(slots).size,72)

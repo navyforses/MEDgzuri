@@ -29,30 +29,135 @@ function select(p,list,v,fn,label){
     for(const [k,t] of list)el(s,'option',t,'',{value:k})
     s.value=v;s.onchange=()=>fn(s.value);return s
 }
+// The server validates every action. These client checks bound the time a tab can display data.
+let generation=0, deadline=0, localLimit=0, timer=null, pending=null
+const channels=(()=>{try{return new BroadcastChannel('medgzuri-dashboard-session')}catch{return null}})()
+function clearPanel(redirect=true){
+    ++generation
+    deadline=0;localLimit=0
+    clearTimeout(timer);timer=null
+    if(pending)pending.abort()
+    pending=null
+    $('.shell').hidden=true
+    dialog.hidden=true
+    if(dialog.open)dialog.close()
+    box.replaceChildren()
+    root.replaceChildren()
+    $('#nav').replaceChildren()
+    for(const name of ['#sub','#notice','#meta','#page'])$(name).textContent=''
+    $('#add').hidden=true
+    session=null;data=null;dirty=false;busy=false
+    current='home';state='';source='';search=''
+    try{sessionStorage.removeItem(key)}catch{}
+    if(redirect)location.replace('/dashboard')
+}
+function alive(){
+    if(!session)return false
+    if(Date.now()>=deadline||performance.now()>=localLimit){
+        clearPanel()
+        return false
+    }
+    return true
+}
+function scheduleExpiry(own){
+    if(own!==generation||!alive())return
+    clearTimeout(timer)
+    const delay=Math.min(deadline-Date.now(),localLimit-performance.now(),2147483647)
+    timer=setTimeout(()=>scheduleExpiry(own),Math.max(1,Math.ceil(delay)))
+}
+for(const name of ['focus','pageshow'])window.addEventListener(name,()=>alive())
+document.addEventListener('visibilitychange',()=>alive())
+// Avoid bringing a previous admin screen back from the browser's page cache.
+window.addEventListener('pagehide',event=>{
+    if(event.persisted&&(session||pending))clearPanel(false)
+})
+window.addEventListener('pageshow',event=>{if(event.persisted&&!session)location.replace('/dashboard')})
+if(channels)channels.onmessage=event=>{
+    if(event.data==='logout'&&(session||pending))clearPanel()
+}
+function numericDeadline(value){
+    const sec=typeof value==='string'&&/^[1-9][0-9]*$/.test(value)?Number(value):value
+    return Number.isSafeInteger(sec)&&sec>0&&Number.isSafeInteger(sec*1000)?sec:0
+}
+function fragmentDeadline(params,started){
+    if(['access_token','expires_at','expires_in'].some(k=>params.getAll(k).length>1))return 0
+    const limits=[]
+    if(params.has('expires_at'))limits.push(numericDeadline(params.get('expires_at')))
+    if(params.has('expires_in')){
+        const dt=numericDeadline(params.get('expires_in'))
+        limits.push(dt?numericDeadline(Math.floor(started/1000)+dt):0)
+    }
+    return limits.length?Math.min(...limits):0
+}
 async function request(action,params={},auth=false,token=session?.access_token){
+    const mine=generation
+    function verify(){
+        if(mine!==generation||(!auth&&!alive()))throw Error('სესია დასრულდა.')
+    }
+    verify()
     const headers={'Content-Type':'application/json'}
     if(token)headers.Authorization='Bearer '+token
-    const r=await fetch(api+(auth?'auth':'catalog'),{method:'POST',headers,body:JSON.stringify({...params,action}),redirect:'error',cache:'no-store'})
+    const r=await fetch(api+(auth?'auth':'catalog'),{method:'POST',headers,body:JSON.stringify({...params,action}),
+        mode:'same-origin',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:pending?.signal})
+    verify()
     if(!r.ok){
-        if(!auth&&r.status===403&&action==='list')logout()
+        if(!auth&&(r.status===401||(r.status===403&&action==='list')))clearPanel()
         throw Error(r.status===422?'მონაცემები ვერ გადამოწმდა. შეამოწმეთ რიცხვები და ჩანაწერის ვერსია.':'მოთხოვნა ვერ შესრულდა. შეამოწმეთ კავშირი ან სცადეთ მოგვიანებით.')
     }
-    return r.json()
+    const answer=await r.json()
+    verify()
+    return answer
 }
-function logout(){sessionStorage.removeItem(key);location.replace('/dashboard')}
+function logout(){
+    if(!alive())return
+    try{
+        // Only the user's explicit logout reaches this endpoint, never a timer or another tab.
+        void fetch(api+'auth',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},
+            body:JSON.stringify({action:'logout'}),mode:'same-origin',credentials:'omit',keepalive:true,
+            redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'}).catch(()=>{})
+    }catch{}
+    try{channels?.postMessage('logout')}catch{}
+    clearPanel()
+}
 async function init(){
-    const params=new URLSearchParams(location.hash.slice(1)),token=params.get('access_token')
+    const started=Date.now(),tick=performance.now(),mine=++generation
+    const params=new URLSearchParams(location.hash.slice(1))
     if(location.hash||location.search)history.replaceState(null,'','/dashboard')
     const status=$('#sign [role=status]'),form=$('#sign form')
-    try{session=JSON.parse(sessionStorage.getItem(key))}catch{}
-    if(token){
+    let token,expiresAt
+    if(params.has('access_token')){
+        token=params.get('access_token')
+        expiresAt=fragmentDeadline(params,started)
+    }else if(!params.has('error')){
         try{
-            const {user}=await request('session',{},true,token)
-            session={access_token:token,user,expires_at:Number(params.get('expires_at'))||Date.now()/1000+3600}
-            sessionStorage.setItem(key,JSON.stringify(session))
-        }catch{session=null;status.textContent='შესვლა ვერ დადასტურდა. მოითხოვეთ ახალი ბმული.'}
+            const saved=JSON.parse(sessionStorage.getItem(key))
+            token=saved?.access_token
+            expiresAt=numericDeadline(saved?.expires_at)
+        }catch{}
     }
-    if(!session?.access_token||Date.now()/1000>=session.expires_at){
+    if(typeof token==='string'&&token.trim()&&!/\s/.test(token)){
+        pending=new AbortController()
+        const startup=setTimeout(()=>{if(mine===generation&&!session)pending?.abort()},15000)
+        try{
+            const answer=await request('session',{},true,token)
+            if(mine!==generation)return
+            if(!answer?.user||!expiresAt||pending.signal.aborted)throw Error()
+            if(Object.hasOwn(answer,'expires_at'))expiresAt=Math.min(expiresAt,numericDeadline(answer.expires_at))
+            deadline=expiresAt*1000
+            localLimit=tick+deadline-started
+            if(deadline<=Date.now()||localLimit<=performance.now())throw Error()
+            const checked={access_token:token,expires_at:expiresAt}
+            sessionStorage.setItem(key,JSON.stringify(checked))
+            session=checked
+            scheduleExpiry(mine)
+        }catch{
+            if(mine!==generation)return
+            status.textContent='შესვლა ვერ დადასტურდა. მოითხოვეთ ახალი ბმული.'
+        }finally{clearTimeout(startup)}
+    }
+    if(mine!==generation)return
+    if(!alive()){
+        clearPanel(false)
         if(location.hostname.endsWith('.workers.dev')){location.replace('https://medgzuri.com/dashboard');return}
         $('#sign').hidden=false
         if(params.has('error'))status.textContent='ბმულს ვადა გაუვიდა. მოითხოვეთ ახალი წერილი.'
@@ -62,20 +167,23 @@ async function init(){
             catch{status.textContent='შეამოწმეთ მისამართი ან სცადეთ მოგვიანებით.';form.querySelector('button').disabled=false}
         };return
     }
+    dialog.hidden=false
     $('.shell').hidden=false
     await refresh()
 }
 async function refresh(){
-    if(busy)return
+    if(busy||!alive())return
     $('#notice').textContent='';$('#refresh').disabled=true;busy=true
     try{
-        data=await request('list')
+        const incoming=await request('list')
+        if(!alive())return
+        data=incoming
         if(!data.settings)current='requests'
         $('#meta').textContent='განახლდა '+time(Date.now())+' · თბილისი'
         $('#add').hidden=!data.settings
         render()
-    }catch(e){$('#notice').textContent=e.message}
-    finally{busy=false;$('#refresh').disabled=false}
+    }catch(e){if(alive())$('#notice').textContent=e.message}
+    finally{if(alive()){busy=false;$('#refresh').disabled=false}}
 }
 function move(name,filter=''){
     current=name;state=filter;source='';search='';render();window.scrollTo(0,0)
@@ -232,16 +340,17 @@ box.oninput=()=>{dirty=true}
 dialog.oncancel=e=>{e.preventDefault();closeBox()}
 $('#close').onclick=closeBox
 async function save(action,params){
-    if(busy)return
+    if(busy||!alive())return
     busy=true
     const note=dialog.open?box.querySelector('.msg'):$('#notice')
     note.textContent='ინახება…'
     try{
         await request(action,params)
+        if(!alive())return
         if(dialog.open)dialog.close()
         dirty=false;busy=false;await refresh()
-        if(!$('#notice').textContent)$('#notice').textContent='ცვლილება შენახულია.'
-    }catch(e){note.textContent=e.message}
+        if(alive()&&!$('#notice').textContent)$('#notice').textContent='ცვლილება შენახულია.'
+    }catch(e){if(alive())note.textContent=e.message}
     finally{busy=false}
 }
 function review(r){
@@ -284,6 +393,7 @@ function review(r){
                         if(!dialog.open||!input.isConnected)throw Error()
                         progress.textContent='ითარგმნება · '+names[field]+' · '+(part+1)+' / '+parts
                         const result=await request('translate',{...args,field,part})
+                        if(!alive()||!input.isConnected||!dialog.open)throw Error()
                         parts=result.parts;draft.push(result.draft)
                     }
                     if(!input.value.trim()&&input.isConnected){

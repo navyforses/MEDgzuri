@@ -4,9 +4,11 @@
   "description": "MedGzuri: Georgian and English catalog of medical funding and clinical trials",
   "private": true,
   "scripts": {
-    "test": "node tests/catalog-release.cjs && node tests/catalog-filters.cjs && node tests/dashboard-watch.cjs"
+    "build": "node cloudflare/build.mjs",
+    "test": "npm run build && node cloudflare/check.mjs && node cloudflare/network43.mjs && node cloudflare/test-project.mjs && node tests/dashboard-watch.cjs && node tests/gateway.cjs",
+    "test:ui": "npm run build && python3 -B cloudflare/test-ui.py && python3 -B cloudflare/test-pages.py && python3 -B cloudflare/bench/delayed.py"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.0.0"
   }
 }
