@@ -8,6 +8,32 @@
   "outputDirectory": "gateway",
   "routes": [
     {
+      "src": "^/$",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "has": [
+        {
+          "type": "query",
+          "key": "id",
+          "value": "^MG-SYNC-41dc939dc125c0a571f55ea6c364826a$"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "activeProgram"
+        },
+        {
+          "type": "query",
+          "key": "kind",
+          "value": "^trial$"
+        }
+      ],
+      "dest": "/saint-alphonsus-contact.html"
+    },
+    {
       "src": "^/(.*)$",
       "dest": "https://medgzuri-site.jincharadzeshako.workers.dev/$1"
     }
