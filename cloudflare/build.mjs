@@ -32,6 +32,7 @@ if(process.argv.includes('--release')||process.argv.includes('--saved')){
   target='dist/saved.mjs'
 }
 if(process.argv.includes('--release')){
+  if(source.includes('__PAGE__'))throw Error('Set the Facebook page in place of __PAGE__ in assets/ and gateway/')
   const key=process.env.SUPABASE_PUBLISHABLE_KEY||''
   if(!/^sb_publishable_[\w-]+$/.test(key))throw Error('Set SUPABASE_PUBLISHABLE_KEY to the publishable key, never a secret key')
   source=source.replace(marker,()=>key)

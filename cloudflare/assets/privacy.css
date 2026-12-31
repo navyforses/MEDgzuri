@@ -58,3 +58,10 @@ time {font-variant-numeric:tabular-nums; color:var(--sub); font-size:.9rem}
   .top,section {padding-block:.6rem}
   section {break-inside:avoid}
 }
+
+/* The Messenger button in the corner of every page. A plain link: nothing loads from Facebook. */
+.ask{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:20;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 13px;border-radius:23px;background:#1749ac;color:#fff;font-size:.9375rem;font-weight:600;line-height:1.2;text-decoration:none;box-shadow:0 3px 14px #10274040}
+.ask:hover{background:#103a8c;color:#fff}
+.ask svg{width:24px;height:24px;flex:none}
+@media print{.ask{display:none!important}}
+@media screen {body {padding-bottom:70px}}
