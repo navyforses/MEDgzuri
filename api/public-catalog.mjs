@@ -1,6 +1,6 @@
 // Public, read-only catalog. Keep trials and older records from the site upstream.
 const programs = 'https://cuqzwtzeenynqpitknzz.supabase.co/rest/v1/rpc/medgzuri_published_programs_v3'
-const publishableKey = 'sb_publishable_vefqX4xHI0TQirb8WObpfQ_Hnmv-ef8'
+const publishableKey = '__HANDOFF_SUPABASE_PUBLISHABLE_KEY__'
 async function readPrograms() {
   const result = []
   for (let offset=0; ; ) {
