@@ -14,3 +14,4 @@ wrangler.jsonc
 .wrangler/
 *.md
 !gateway/saint-alphonsus-contact.html
+!api/public-catalog.mjs
